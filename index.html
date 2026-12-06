@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Mt. Bracey Log" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Mount Bracey Compressor Station - Weekly Logs</title>
   <style>
@@ -28,19 +29,20 @@
     * {
       box-sizing: border-box;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
       margin: 0;
       background-color: var(--bg);
       color: var(--text);
-      padding-bottom: calc(60px + env(safe-area-inset-bottom));
+      padding-bottom: 70px;
     }
 
     header {
       background-color: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: calc(12px + env(safe-area-inset-top)) 16px 12px 16px;
+      padding: 12px 16px;
       position: sticky;
       top: 0;
       z-index: 100;
@@ -59,7 +61,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     h1 {
@@ -67,6 +69,22 @@
       margin: 0;
       letter-spacing: 0.3px;
       color: #fff;
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .status-pill.offline {
+      background-color: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
     }
 
     .station-switcher {
@@ -141,25 +159,6 @@
       background-color: rgba(239, 68, 68, 0.25);
     }
 
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      background-color: rgba(16, 185, 129, 0.15);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-
-    .status-pill.offline {
-      background-color: rgba(245, 158, 11, 0.15);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
     .meta-bar {
       display: flex;
       flex-wrap: wrap;
@@ -198,9 +197,9 @@
       overflow-x: auto;
       background-color: var(--surface-alt);
       border-bottom: 1px solid var(--border);
-      padding: 0 12px;
+      padding: 0 10px;
       gap: 4px;
-      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
     }
 
     .tab {
@@ -220,13 +219,13 @@
     .tab.active {
       color: #fff;
       border-bottom-color: var(--primary);
-      background-color: rgba(59, 130, 246, 0.12);
+      background-color: rgba(59, 130, 246, 0.14);
     }
 
     .container {
-      max-width: 1400px;
+      max-width: 1440px;
       margin: 16px auto;
-      padding: 0 14px;
+      padding: 0 12px;
     }
 
     .section-header {
@@ -237,16 +236,18 @@
     }
 
     .section-title {
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
       color: #e2e8f0;
+      display: flex;
+      align-items: center;
     }
 
     .area-badge {
       display: inline-block;
-      background-color: rgba(59, 130, 246, 0.2);
+      background-color: rgba(59, 130, 246, 0.22);
       color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.4);
+      border: 1px solid rgba(59, 130, 246, 0.45);
       padding: 2px 8px;
       border-radius: 4px;
       font-size: 0.78rem;
@@ -258,13 +259,12 @@
       background-color: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
-      -webkit-overflow-scrolling: touch;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 1050px;
+      min-width: 1060px;
     }
 
     th, td {
@@ -280,39 +280,38 @@
       font-weight: 600;
     }
 
-    th:first-child, td.col-item {
-      position: sticky;
-      left: 0;
-      z-index: 2;
-      background-color: var(--surface);
-      border-right: 1px solid var(--border);
-    }
-
-    th:first-child {
-      background-color: var(--surface-alt);
-      z-index: 3;
-    }
-
     tr.sub-banner td {
       background-color: rgba(59, 130, 246, 0.16);
       color: #93c5fd;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       padding: 8px 12px;
+    }
+
+    tr:hover:not(.sub-banner) {
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .col-item {
+      min-width: 220px;
+      font-weight: 500;
       position: sticky;
       left: 0;
+      background-color: var(--surface);
+      z-index: 2;
+      border-right: 1px solid var(--border);
     }
 
-    tr:hover:not(.sub-banner) td {
-      background-color: #243044;
+    th.col-item {
+      background-color: var(--surface-alt);
+      z-index: 3;
     }
 
-    .col-item { min-width: 215px; max-width: 240px; font-weight: 500; }
     .col-tag { min-width: 82px; color: #93c5fd; font-family: monospace; }
-    .col-range { min-width: 105px; color: var(--text-muted); }
-    .col-day { width: 84px; }
-    .col-typical { min-width: 115px; color: #a7f3d0; font-size: 0.79rem; }
-    .col-comment { min-width: 180px; }
+    .col-range { min-width: 110px; color: var(--text-muted); }
+    .col-day { width: 88px; }
+    .col-typical { min-width: 125px; color: #a7f3d0; font-size: 0.8rem; }
+    .col-comment { min-width: 185px; }
 
     .cell-input {
       width: 100%;
@@ -324,7 +323,7 @@
     .comment-input {
       width: 100%;
       padding: 6px 8px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       text-align: left;
     }
 
@@ -350,14 +349,14 @@
   <div class="header-top">
     <div class="title-area">
       <h1>MOUNT BRACEY COMPRESSOR STATION</h1>
-      <div class="station-switcher" id="stationSwitcher"></div>
       <span id="netStatus" class="status-pill">Online</span>
+      <div class="station-switcher" id="stationSwitcher"></div>
     </div>
     <div class="actions">
       <span id="saveStatus" class="save-indicator">Saved locally</span>
-      <button class="btn-primary" onclick="exportCurrentAreaCSV()">Export Active CSV</button>
-      <button class="btn-secondary" onclick="exportAllAreasCSV()">Export All (A0–A3)</button>
-      <button class="btn-danger" onclick="clearCurrentArea()">Clear Active</button>
+      <button type="button" class="btn-primary" onclick="exportCurrentAreaCSV()">Export Active CSV</button>
+      <button type="button" class="btn-secondary" onclick="exportAllAreasCSV()">Export All (A0–A3)</button>
+      <button type="button" class="btn-danger" onclick="clearCurrentArea()">Clear Active</button>
     </div>
   </div>
 
@@ -368,7 +367,7 @@
     </div>
     <div class="meta-group">
       <label for="operatorName">Name:</label>
-      <input type="text" id="operatorName" placeholder="Operator name" oninput="saveMeta()" />
+      <input type="text" id="operatorName" placeholder="Operator Name" oninput="saveMeta()" />
     </div>
     <div class="meta-group">
       <label for="dayFilter">View:</label>
@@ -575,17 +574,17 @@
         ]
       },
       {
-        id: "unit_check",
+        id: "unit",
         title: `UNIT ${u}`,
         items: [
-          { label: `Unit ${u} Check`, tag: "", range: "OK?", type: "ok", typical: "OK" }
+          { label: `Unit ${u} General Inspection`, tag: "", range: "OK?", type: "ok", typical: "OK" }
         ]
       }
     ];
   }
 
-  const DAYS = ["Reading 1", "Reading 2", "Reading 3", "Reading 4", "Reading 5", "Reading 6", "Reading 7"];
-  const STORAGE_KEY = "mount_bracey_weekly_logs_A0_A1_A2_A3_v4";
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const STORAGE_KEY = "mount_bracey_weekly_logs_v5";
 
   function createEmptyAreaData(defaultTab) {
     return {
@@ -607,20 +606,25 @@
   };
 
   function loadState() {
-    const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("mount_bracey_weekly_logs_A0_A1_A2_A3_v3");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.areas) {
-          appState.activeArea = parsed.activeArea || "A0";
-          ["A0", "A1", "A2", "A3"].forEach(id => {
-            if (parsed.areas[id]) {
-              appState.areas[id] = { ...appState.areas[id], ...parsed.areas[id] };
-            }
-          });
+    const keysToTry = [STORAGE_KEY, "mount_bracey_weekly_logs_v4", "mount_bracey_weekly_logs_A0_A3_v3"];
+    for (const k of keysToTry) {
+      const saved = localStorage.getItem(k);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.areas) {
+            appState.activeArea = parsed.activeArea || "A0";
+            ["A0", "A1", "A2", "A3"].forEach(id => {
+              if (parsed.areas[id]) {
+                const defTab = id === "A0" ? "personnel" : "electrical";
+                appState.areas[id] = { ...createEmptyAreaData(defTab), ...parsed.areas[id] };
+              }
+            });
+            break;
+          }
+        } catch (e) {
+          console.error("Failed to parse saved logs:", e);
         }
-      } catch (e) {
-        console.error("Failed to parse saved logs:", e);
       }
     }
     syncMetaInputs();
@@ -650,6 +654,7 @@
     container.innerHTML = "";
     STATION_AREAS.forEach(area => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "station-btn" + (area.id === appState.activeArea ? " active" : "");
       btn.textContent = area.label;
       btn.onclick = () => {
@@ -665,7 +670,7 @@
   }
 
   function renderTabs() {
-    const areaObj = STATION_AREAS.find(a => a.id === appState.activeArea);
+    const areaObj = STATION_AREAS.find(a => a.id === appState.activeArea) || STATION_AREAS[0];
     const sections = buildSectionsForArea(areaObj);
     const current = appState.areas[appState.activeArea];
 
@@ -677,6 +682,7 @@
     container.innerHTML = "";
     sections.forEach(sec => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "tab" + (sec.id === current.activeTab ? " active" : "");
       btn.textContent = sec.title;
       btn.onclick = () => {
@@ -701,7 +707,7 @@
   }
 
   function renderTable() {
-    const areaObj = STATION_AREAS.find(a => a.id === appState.activeArea);
+    const areaObj = STATION_AREAS.find(a => a.id === appState.activeArea) || STATION_AREAS[0];
     const sections = buildSectionsForArea(areaObj);
     const current = appState.areas[appState.activeArea];
     const section = sections.find(s => s.id === current.activeTab) || sections[0];
@@ -812,8 +818,8 @@
   function clearCurrentArea() {
     const areaObj = STATION_AREAS.find(a => a.id === appState.activeArea);
     if (!confirm(`Clear all readings, comments, date, and name for ${areaObj.label}?`)) return;
-    const defaultTab = areaObj.id === "A0" ? "personnel" : "electrical";
-    appState.areas[appState.activeArea] = createEmptyAreaData(defaultTab);
+    const defTab = areaObj.id === "A0" ? "personnel" : "electrical";
+    appState.areas[appState.activeArea] = createEmptyAreaData(defTab);
     syncMetaInputs();
     persistState();
     renderTable();
@@ -822,8 +828,7 @@
   function escapeCSV(str) {
     if (str === null || str === undefined) return "";
     const s = String(str);
-    if (s.includes(",") || s.includes('"') || s.includes("
-")) {
+    if (s.includes(",") || s.includes('"') || s.includes("\n")) {
       return `"${s.replace(/"/g, '""')}"`;
     }
     return s;
@@ -841,7 +846,7 @@
 
     sections.forEach(sec => {
       rows.push([sec.title]);
-      rows.push(["Item", "Tag", "Range", "Reading 1", "Reading 2", "Reading 3", "Reading 4", "Reading 5", "Reading 6", "Reading 7", "Typical", "Comments"]);
+      rows.push(["Item", "Tag", "Range", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Typical", "Comments"]);
       sec.items.forEach((item, idx) => {
         if (item.isBanner) {
           rows.push([item.label]);
@@ -866,8 +871,7 @@
   }
 
   function triggerDownload(rows, filename) {
-    const csvContent = rows.map(r => r.map(escapeCSV).join(",")).join("
-");
+    const csvContent = rows.map(r => r.map(escapeCSV).join(",")).join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -897,7 +901,7 @@
       }
     });
     const dateSlug = new Date().toISOString().slice(0, 10);
-    triggerDownload(allRows, `Mount_Bracey_ALL_A0_A1_A2_A3_Logs_${dateSlug}.csv`);
+    triggerDownload(allRows, `Mount_Bracey_A0_A3_Weekly_Logs_${dateSlug}.csv`);
   }
 
   function updateOnlineStatus() {
@@ -906,21 +910,22 @@
       pill.textContent = "Online";
       pill.classList.remove("offline");
     } else {
-      pill.textContent = "Offline Mode";
+      pill.textContent = "Offline Ready";
       pill.classList.add("offline");
     }
   }
+
   window.addEventListener("online", updateOnlineStatus);
   window.addEventListener("offline", updateOnlineStatus);
-  updateOnlineStatus();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js").catch(err => console.warn("SW reg error:", err));
     });
   }
 
   loadState();
+  updateOnlineStatus();
   renderStationSwitcher();
   renderTabs();
   renderTable();
