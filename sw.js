@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.url.includes("firebaseio.com")) {
+  if (event.request.url.includes("firebaseio.com") || event.request.url.includes("gstatic.com")) {
     return;
   }
   event.respondWith(
