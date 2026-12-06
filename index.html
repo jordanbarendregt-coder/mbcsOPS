@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Mt. Bracey Log" />
-  <title>Mount Bracey Compressor Station - Weekly Logs</title>
+  <title>Mount Bracey Compressor Station - Weekly Logs (v6)</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
@@ -36,6 +36,15 @@
       background-color: var(--bg);
       color: var(--text);
       padding-bottom: 70px;
+    }
+
+    #errorBanner {
+      display: none;
+      background-color: #7f1d1d;
+      color: #fecaca;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      border-bottom: 1px solid #ef4444;
     }
 
     header {
@@ -68,6 +77,15 @@
       margin: 0;
       letter-spacing: 0.3px;
       color: #fff;
+    }
+
+    .version-tag {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
     }
 
     .sync-badge {
@@ -141,6 +159,7 @@
 
     .btn-primary { background-color: var(--primary); color: white; }
     .btn-secondary { background-color: var(--surface-alt); color: #e2e8f0; border: 1px solid var(--border); }
+    .btn-sync { background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
     .btn-danger { background-color: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
 
     .meta-bar {
@@ -321,13 +340,17 @@
 </head>
 <body>
 
+<div id="errorBanner"></div>
+
 <header>
   <div class="header-top">
     <div class="title-area">
       <h1>MOUNT BRACEY COMPRESSOR STATION</h1>
+      <span class="version-tag">v6</span>
       <span id="syncBadge" class="sync-badge sync-offline">Connecting...</span>
     </div>
     <div class="actions">
+      <button class="btn-sync" onclick="manualSync()">Sync Now</button>
       <button class="btn-primary" onclick="exportCurrentAreaCSV()">Export Active CSV</button>
       <button class="btn-secondary" onclick="exportAllAreasCSV()">Export All (A0–A3)</button>
       <button class="btn-danger" onclick="clearCurrentArea()">Clear Active</button>
@@ -376,12 +399,18 @@
   </div>
 </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, onValue, update, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<script>
+  window.onerror = function(msg, url, line) {
+    var b = document.getElementById("errorBanner");
+    if (b) {
+      b.style.display = "block";
+      b.textContent = "App Notice: " + msg + " (Line " + line + ")";
+    }
+  };
 
   const FIREBASE_DB_URL = "https://mount-bracey-ops-check-default-rtdb.firebaseio.com";
-  const STORAGE_KEY = "mount_bracey_weekly_logs_v5";
+  const STORAGE_KEY = "mount_bracey_weekly_logs_v6";
+  const QUEUE_KEY = "mount_bracey_sync_queue_v6";
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
   const STATION_AREAS = [
@@ -579,19 +608,20 @@
     }
   };
 
-  let db = null;
-  let isFirebaseConnected = false;
+  let pendingQueue = {};
+  let pushTimer = null;
 
   function setBadge(status, text) {
     const badge = document.getElementById("syncBadge");
+    if (!badge) return;
     badge.className = "sync-badge " + status;
     badge.textContent = text;
   }
 
   function loadLocalState() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.areas) {
           appState.activeArea = parsed.activeArea || "A0";
@@ -607,58 +637,107 @@
             }
           });
         }
-      } catch (e) { console.error(e); }
+      }
+      const q = localStorage.getItem(QUEUE_KEY);
+      if (q) pendingQueue = JSON.parse(q) || {};
+    } catch (e) {
+      console.error("Local load error:", e);
     }
   }
 
   function saveLocalState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-  }
-
-  function initFirebase() {
     try {
-      const app = initializeApp({ databaseURL: FIREBASE_DB_URL });
-      db = getDatabase(app);
-
-      const connectedRef = ref(db, ".info/connected");
-      onValue(connectedRef, (snap) => {
-        isFirebaseConnected = !!snap.val();
-        if (isFirebaseConnected) {
-          setBadge("sync-live", "Synced Live");
-        } else {
-          setBadge("sync-offline", "Offline (Queued)");
-        }
-      });
-
-      const logsRef = ref(db, "weeklyLogs");
-      onValue(logsRef, (snapshot) => {
-        const remoteData = snapshot.val();
-        if (!remoteData) return;
-        ["A0", "A1", "A2", "A3"].forEach(areaId => {
-          if (remoteData[areaId]) {
-            appState.areas[areaId].meta = { date: "", name: "", ...(remoteData[areaId].meta || {}) };
-            appState.areas[areaId].readings = remoteData[areaId].readings || {};
-            appState.areas[areaId].comments = remoteData[areaId].comments || {};
-          }
-        });
-        saveLocalState();
-        syncMetaInputs();
-        renderTable(true);
-      }, (err) => {
-        console.error("Firebase read error:", err);
-        setBadge("sync-error", "DB Permission Error");
-      });
-    } catch (err) {
-      console.error("Firebase init failed:", err);
-      setBadge("sync-error", "Sync Init Error");
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(pendingQueue));
+    } catch (e) {
+      console.error("Local save error:", e);
     }
   }
 
-  function pushFieldToFirebase(path, value) {
-    if (!db) return;
-    update(ref(db, "weeklyLogs"), { [path]: value }).catch(err => {
-      console.error("Sync write failed:", err);
-    });
+  function queueWrite(path, value) {
+    pendingQueue[path] = value;
+    saveLocalState();
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(flushQueue, 350);
+  }
+
+  async function flushQueue() {
+    const keys = Object.keys(pendingQueue);
+    if (keys.length === 0) return;
+
+    const batch = { ...pendingQueue };
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/weeklyLogs.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(batch)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      keys.forEach(k => {
+        if (pendingQueue[k] === batch[k]) {
+          delete pendingQueue[k];
+        }
+      });
+      saveLocalState();
+      setBadge("sync-live", "Synced Live");
+    } catch (err) {
+      console.warn("Offline or write failed, queued locally:", err);
+      setBadge("sync-offline", `Offline (${keys.length} queued)`);
+    }
+  }
+
+  async function pullFromFirebase(showPulse = true) {
+    if (Object.keys(pendingQueue).length > 0) {
+      await flushQueue();
+    }
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/weeklyLogs.json?t=${Date.now()}`);
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          setBadge("sync-error", "DB Rules Locked");
+          return;
+        }
+        throw new Error("HTTP " + res.status);
+      }
+      const remoteData = await res.json();
+      setBadge("sync-live", "Synced Live");
+      if (!remoteData) return;
+
+      let changed = false;
+      ["A0", "A1", "A2", "A3"].forEach(areaId => {
+        if (!remoteData[areaId]) return;
+        const rMeta = { date: "", name: "", ...(remoteData[areaId].meta || {}) };
+        const rReadings = remoteData[areaId].readings || {};
+        const rComments = remoteData[areaId].comments || {};
+
+        if (JSON.stringify(appState.areas[areaId].meta) !== JSON.stringify(rMeta)) {
+          appState.areas[areaId].meta = rMeta;
+          changed = true;
+        }
+        if (JSON.stringify(appState.areas[areaId].readings) !== JSON.stringify(rReadings)) {
+          appState.areas[areaId].readings = rReadings;
+          changed = true;
+        }
+        if (JSON.stringify(appState.areas[areaId].comments) !== JSON.stringify(rComments)) {
+          appState.areas[areaId].comments = rComments;
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        saveLocalState();
+        syncMetaInputs();
+        renderTable(showPulse);
+      }
+    } catch (err) {
+      const qCount = Object.keys(pendingQueue).length;
+      setBadge("sync-offline", qCount > 0 ? `Offline (${qCount} queued)` : "Offline Mode");
+    }
+  }
+
+  function manualSync() {
+    setBadge("sync-offline", "Syncing...");
+    pullFromFirebase(true);
   }
 
   function syncMetaInputs() {
@@ -669,16 +748,16 @@
     if (document.activeElement !== nameEl) nameEl.value = current.meta.name || "";
   }
 
-  window.saveMeta = function() {
+  function saveMeta() {
     const areaId = appState.activeArea;
     const dateVal = document.getElementById("logDate").value;
     const nameVal = document.getElementById("operatorName").value;
     appState.areas[areaId].meta.date = dateVal;
     appState.areas[areaId].meta.name = nameVal;
     saveLocalState();
-    pushFieldToFirebase(`${areaId}/meta/date`, dateVal);
-    pushFieldToFirebase(`${areaId}/meta/name`, nameVal);
-  };
+    queueWrite(`${areaId}/meta/date`, dateVal);
+    queueWrite(`${areaId}/meta/name`, nameVal);
+  }
 
   function renderStationSwitcher() {
     const container = document.getElementById("stationSwitcher");
@@ -693,7 +772,7 @@
         syncMetaInputs();
         renderStationSwitcher();
         renderTabs();
-        renderTable();
+        renderTable(false);
       };
       container.appendChild(btn);
     });
@@ -718,7 +797,7 @@
         current.activeTab = sec.id;
         saveLocalState();
         renderTabs();
-        renderTable();
+        renderTable(false);
       };
       container.appendChild(btn);
     });
@@ -736,7 +815,7 @@
     return "";
   }
 
-  window.renderTable = function(isRemoteUpdate = false) {
+  function renderTable(isRemoteUpdate = false) {
     const activeEl = document.activeElement;
     const focusedKey = activeEl && activeEl.dataset ? activeEl.dataset.key : null;
 
@@ -830,9 +909,9 @@
       const restoreEl = tbody.querySelector(`[data-key="${focusedKey}"]`);
       if (restoreEl) restoreEl.focus();
     }
-  };
+  }
 
-  window.updateReading = function(key, value, sectionId, itemIdx, el) {
+  function updateReading(key, value, sectionId, itemIdx, el) {
     const areaId = appState.activeArea;
     const areaObj = STATION_AREAS.find(a => a.id === areaId);
     const sections = buildSectionsForArea(areaObj);
@@ -846,32 +925,39 @@
     if (validClass) el.classList.add(validClass);
 
     saveLocalState();
-    pushFieldToFirebase(`${areaId}/readings/${key}`, value);
-  };
+    queueWrite(`${areaId}/readings/${key}`, value);
+  }
 
-  window.updateComment = function(key, value) {
+  function updateComment(key, value) {
     const areaId = appState.activeArea;
     appState.areas[areaId].comments[key] = value;
     saveLocalState();
-    pushFieldToFirebase(`${areaId}/comments/${key}`, value);
-  };
+    queueWrite(`${areaId}/comments/${key}`, value);
+  }
 
-  window.clearCurrentArea = function() {
+  async function clearCurrentArea() {
     const areaObj = STATION_AREAS.find(a => a.id === appState.activeArea);
     if (!confirm(`Clear all readings, comments, date, and name for ${areaObj.label} across all synced devices?`)) return;
     const emptyData = createEmptyAreaData(appState.areas[areaObj.id].activeTab);
     appState.areas[areaObj.id] = emptyData;
+    Object.keys(pendingQueue).forEach(k => {
+      if (k.startsWith(areaObj.id + "/")) delete pendingQueue[k];
+    });
     syncMetaInputs();
     saveLocalState();
-    renderTable();
-    if (db) {
-      set(ref(db, `weeklyLogs/${areaObj.id}`), {
-        meta: { date: "", name: "" },
-        readings: {},
-        comments: {}
-      }).catch(console.error);
+    renderTable(false);
+
+    try {
+      await fetch(`${FIREBASE_DB_URL}/weeklyLogs/${areaObj.id}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ meta: { date: "", name: "" }, readings: {}, comments: {} })
+      });
+      setBadge("sync-live", "Synced Live");
+    } catch (e) {
+      setBadge("sync-offline", "Offline Mode");
     }
-  };
+  }
 
   function escapeCSV(str) {
     if (str === null || str === undefined) return "";
@@ -913,31 +999,36 @@
     URL.revokeObjectURL(url);
   }
 
-  window.exportCurrentAreaCSV = function() {
+  function exportCurrentAreaCSV() {
     const areaObj = STATION_AREAS.find(a => a.id === appState.activeArea);
     const dateSlug = appState.areas[areaObj.id].meta.date || new Date().toISOString().slice(0, 10);
     triggerDownload(buildCSVRowsForArea(areaObj), `Mount_Bracey_${areaObj.id}_Weekly_Log_${dateSlug}.csv`);
-  };
+  }
 
-  window.exportAllAreasCSV = function() {
+  function exportAllAreasCSV() {
     let allRows = [];
     STATION_AREAS.forEach((areaObj, i) => {
       allRows = allRows.concat(buildCSVRowsForArea(areaObj));
       if (i < STATION_AREAS.length - 1) allRows.push(["========================================"], []);
     });
     triggerDownload(allRows, `Mount_Bracey_A0-A3_Weekly_Logs_${new Date().toISOString().slice(0, 10)}.csv`);
-  };
+  }
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(err => console.warn("SW error:", err));
   }
 
+  window.addEventListener("online", () => {
+    flushQueue().then(() => pullFromFirebase(true));
+  });
+
   loadLocalState();
   syncMetaInputs();
   renderStationSwitcher();
   renderTabs();
-  renderTable();
-  initFirebase();
+  renderTable(false);
+  pullFromFirebase(false);
+  setInterval(() => pullFromFirebase(true), 4000);
 </script>
 </body>
 </html>
