@@ -1,4 +1,4 @@
-const CACHE_NAME = "mount-bracey-log-cache-v6";
+const CACHE_NAME = "mount-bracey-log-cache-v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.url.includes("firebaseio.com") || event.request.url.includes("gstatic.com")) {
+  if (event.request.url.includes("firebaseio.com")) {
     return;
   }
   event.respondWith(
