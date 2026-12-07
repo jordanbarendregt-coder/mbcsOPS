@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MBCS OPS — Weekly Station Logs</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #475569;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    h1 { font-size: 1.05rem; margin: 0; letter-spacing: 0.4px; }
+    .sync-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.online { background: var(--ok); }
+    .dot.offline { background: var(--danger); }
+
+    .meta-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .meta-bar input, .meta-bar select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      padding: 10px 16px 0;
+    }
+    .tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 4px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-align: center;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    main { padding: 14px 16px; max-width: 760px; margin: 0 auto; }
+
+    .unit-header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .status-toggle {
+      display: flex;
+      gap: 6px;
+    }
+    .status-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .status-btn.active-run { background: var(--ok); color: #052e16; border-color: var(--ok); }
+    .status-btn.active-stby { background: var(--warn); color: #451a03; border-color: var(--warn); }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin: 18px 0 8px;
+      font-weight: 700;
+    }
+
+    .reading-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .reading-card.out-of-range {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+    .reading-card.standby-muted {
+      opacity: 0.5;
+    }
+    .reading-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .reading-label { font-weight: 600; font-size: 0.92rem; }
+    .reading-range { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+    .reading-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .reading-input-row input, .reading-input-row select {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .reading-input-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .unit-tag {
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-width: 44px;
+      text-align: right;
+    }
+    .alert-text {
+      color: #fca5a5;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-top: 6px;
+      display: none;
+    }
+    .reading-card.out-of-range .alert-text { display: block; }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(71, 85, 105, 0.4);
+      font-size: 0.88rem;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .flag-pill {
+      background: var(--danger);
+      color: white;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      z-index: 50;
+    }
+    .btn {
+      flex: 1;
+      max-width: 240px;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>MBCS OPS — Weekly Log</h1>
+    <button id="syncBtn" class="sync-badge" type="button" onclick="flushOutbox(true)">
+      <span id="syncDot" class="dot"></span>
+      <span id="syncText">Connecting...</span>
+    </button>
+  </div>
+  <div class="meta-bar">
+    <select id="daySelect" aria-label="Log Day">
+      <option value="Mon">Monday</option>
+      <option value="Tue">Tuesday</option>
+      <option value="Wed">Wednesday</option>
+      <option value="Thu">Thursday</option>
+      <option value="Fri">Friday</option>
+      <option value="Sat">Saturday</option>
+      <option value="Sun">Sunday</option>
+    </select>
+    <input id="operatorInitials" type="text" maxlength="4" placeholder="Initials (e.g. JB)" aria-label="Operator Initials" />
+    <input id="weekKey" type="week" aria-label="Log Week" />
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="A0" onclick="switchTab('A0')">Unit A0</button>
+    <button class="tab" data-tab="A1" onclick="switchTab('A1')">Unit A1</button>
+    <button class="tab" data-tab="A2" onclick="switchTab('A2')">Unit A2</button>
+    <button class="tab" data-tab="A3" onclick="switchTab('A3')">Unit A3</button>
+    <button class="tab" data-tab="SUMMARY" onclick="switchTab('SUMMARY')">Summary</button>
+  </div>
+</header>
+
+<main id="appContainer"></main>
+
+<div class="bottom-bar">
+  <button class="btn btn-secondary" type="button" onclick="archiveWeek()">Archive Week</button>
+  <button class="btn btn-primary" type="button" onclick="flushOutbox(true)">Sync Now (<span id="queueCount">0</span>)</button>
+</div>
+
+<script>
+  const DB_URL = "https://mount-bracey-ops-check-default-rtdb.firebaseio.com";
+
+  const UNIT_CONFIG = {
+    A0: {
+      name: "Unit A0 — Station / Auxiliary & Inlet",
+      sections: [
+        {
+          title: "Station Pressures & Flows",
+          items: [
+            { id: "inlet_press", label: "Station Inlet Pressure", unit: "kPa", min: 3800, max: 6200, step: "1" },
+            { id: "discharge_press", label: "Station Discharge Pressure", unit: "kPa", min: 6500, max: 9850, step: "1" },
+            { id: "fuel_gas_press", label: "Fuel Gas Header Pressure", unit: "kPa", min: 240, max: 350, step: "0.1" },
+            { id: "inst_air_press", label: "Instrument Air Pressure", unit: "kPa", min: 650, max: 860, step: "1" }
+          ]
+        },
+        {
+          title: "Auxiliary Systems & Levels",
+          items: [
+            { id: "glycol_level", label: "Glycol Surge Tank Level", unit: "%", min: 45, max: 85, step: "1" },
+            { id: "lube_bulk_level", label: "Bulk Lube Oil Tank Level", unit: "%", min: 30, max: 95, step: "1" },
+            { id: "produced_water", label: "Produced Water Tank Level", unit: "%", min: 0, max: 75, step: "1" },
+            { id: "ups_status", label: "Station UPS & Fire/Gas Panel", type: "select", options: ["Normal", "Trouble / Alarm"] }
+          ]
+        }
+      ]
+    },
+    A1: {
+      name: "Unit A1 — Compressor Package 1",
+      sections: [
+        {
+          title: "Engine & Lube Oil",
+          items: [
+            { id: "eng_rpm", label: "Engine Speed", unit: "RPM", min: 750, max: 1000, step: "1", runOnly: true },
+            { id: "eng_oil_press", label: "Engine Lube Oil Pressure", unit: "kPa", min: 310, max: 520, step: "1", runOnly: true },
+            { id: "eng_oil_temp", label: "Engine Lube Oil Temp", unit: "°C", min: 75, max: 98, step: "0.1", runOnly: true },
+            { id: "jacket_water_temp", label: "Jacket Water Outlet Temp", unit: "°C", min: 78, max: 95, step: "0.1", runOnly: true },
+            { id: "eng_oil_level", label: "Engine Sight Glass / Day Tank", type: "select", options: ["OK / Full", "Low - Added", "Low - Needs Fill"] }
+          ]
+        },
+        {
+          title: "Compressor Frame & Cylinders",
+          items: [
+            { id: "comp_oil_press", label: "Compressor Frame Oil Press", unit: "kPa", min: 275, max: 450, step: "1", runOnly: true },
+            { id: "suction_press", label: "1st Stage Suction Pressure", unit: "kPa", min: 3800, max: 6200, step: "1", runOnly: true },
+            { id: "disch_temp_1", label: "Stage 1 Discharge Temp", unit: "°C", min: 60, max: 135, step: "0.1", runOnly: true },
+            { id: "disch_temp_2", label: "Stage 2 Discharge Temp", unit: "°C", min: 65, max: 140, step: "0.1", runOnly: true },
+            { id: "scrubber_dump", label: "Suction Scrubber Dump Check", type: "select", options: ["Cycling Normal", "Manual Blowdown", "Fault / Stuck"] }
+          ]
+        }
+      ]
+    },
+    A2: {
+      name: "Unit A2 — Compressor Package 2",
+      sections: [
+        {
+          title: "Engine & Lube Oil",
+          items: [
+            { id: "eng_rpm", label: "Engine Speed", unit: "RPM", min: 750, max: 1000, step: "1", runOnly: true },
+            { id: "eng_oil_press", label: "Engine Lube Oil Pressure", unit: "kPa", min: 310, max: 520, step: "1", runOnly: true },
+            { id: "eng_oil_temp", label: "Engine Lube Oil Temp", unit: "°C", min: 75, max: 98, step: "0.1", runOnly: true },
+            { id: "jacket_water_temp", label: "Jacket Water Outlet Temp", unit: "°C", min: 78, max: 95, step: "0.1", runOnly: true },
+            { id: "eng_oil_level", label: "Engine Sight Glass / Day Tank", type: "select", options: ["OK / Full", "Low - Added", "Low - Needs Fill"] }
+          ]
+        },
+        {
+          title: "Compressor Frame & Cylinders",
+          items: [
+            { id: "comp_oil_press", label: "Compressor Frame Oil Press", unit: "kPa", min: 275, max: 450, step: "1", runOnly: true },
+            { id: "suction_press", label: "1st Stage Suction Pressure", unit: "kPa", min: 3800, max: 6200, step: "1", runOnly: true },
+            { id: "disch_temp_1", label: "Stage 1 Discharge Temp", unit: "°C", min: 60, max: 135, step: "0.1", runOnly: true },
+            { id: "disch_temp_2", label: "Stage 2 Discharge Temp", unit: "°C", min: 65, max: 140, step: "0.1", runOnly: true },
+            { id: "scrubber_dump", label: "Suction Scrubber Dump Check", type: "select", options: ["Cycling Normal", "Manual Blowdown", "Fault / Stuck"] }
+          ]
+        }
+      ]
+    },
+    A3: {
+      name: "Unit A3 — Compressor Package 3",
+      sections: [
+        {
+          title: "Engine & Lube Oil",
+          items: [
+            { id: "eng_rpm", label: "Engine Speed", unit: "RPM", min: 750, max: 1000, step: "1", runOnly: true },
+            { id: "eng_oil_press", label: "Engine Lube Oil Pressure", unit: "kPa", min: 310, max: 520, step: "1", runOnly: true },
+            { id: "eng_oil_temp", label: "Engine Lube Oil Temp", unit: "°C", min: 75, max: 98, step: "0.1", runOnly: true },
+            { id: "jacket_water_temp", label: "Jacket Water Outlet Temp", unit: "°C", min: 78, max: 95, step: "0.1", runOnly: true },
+            { id: "eng_oil_level", label: "Engine Sight Glass / Day Tank", type: "select", options: ["OK / Full", "Low - Added", "Low - Needs Fill"] }
+          ]
+        },
+        {
+          title: "Compressor Frame & Cylinders",
+          items: [
+            { id: "comp_oil_press", label: "Compressor Frame Oil Press", unit: "kPa", min: 275, max: 450, step: "1", runOnly: true },
+            { id: "suction_press", label: "1st Stage Suction Pressure", unit: "kPa", min: 3800, max: 6200, step: "1", runOnly: true },
+            { id: "disch_temp_1", label: "Stage 1 Discharge Temp", unit: "°C", min: 60, max: 135, step: "0.1", runOnly: true },
+            { id: "disch_temp_2", label: "Stage 2 Discharge Temp", unit: "°C", min: 65, max: 140, step: "0.1", runOnly: true },
+            { id: "scrubber_dump", label: "Suction Scrubber Dump Check", type: "select", options: ["Cycling Normal", "Manual Blowdown", "Fault / Stuck"] }
+          ]
+        }
+      ]
+    }
+  };
+
+  let activeTab = "A0";
+  let appState = JSON.parse(localStorage.getItem("mbcs_ops_state") || "{}");
+  let outbox = JSON.parse(localStorage.getItem("mbcs_ops_outbox") || "[]");
+
+  function getISOWeek(date = new Date()) {
+    const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const dayNum = tmp.getUTCDay() || 7;
+    tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+    return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  }
+
+  function initDefaults() {
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    document.getElementById("daySelect").value = days[new Date().getDay()];
+    document.getElementById("weekKey").value = getISOWeek();
+    document.getElementById("operatorInitials").value = localStorage.getItem("mbcs_initials") || "";
+
+    document.getElementById("daySelect").addEventListener("change", render);
+    document.getElementById("weekKey").addEventListener("change", () => { pullFromFirebase(); render(); });
+    document.getElementById("operatorInitials").addEventListener("input", (e) => {
+      const val = e.target.value.toUpperCase();
+      e.target.value = val;
+      localStorage.setItem("mbcs_initials", val);
+      stampColumnMeta();
+    });
+  }
+
+  function currentWeek() { return document.getElementById("weekKey").value || getISOWeek(); }
+  function currentDay() { return document.getElementById("daySelect").value; }
+
+  function ensurePath(week, day, unit) {
+    if (!appState[week]) appState[week] = {};
+    if (!appState[week][day]) appState[week][day] = { _meta: {}, A0: { status: "RUNNING" }, A1: { status: "RUNNING" }, A2: { status: "RUNNING" }, A3: { status: "RUNNING" } };
+    if (unit && !appState[week][day][unit]) appState[week][day][unit] = { status: "RUNNING" };
+  }
+
+  function stampColumnMeta() {
+    const w = currentWeek();
+    const d = currentDay();
+    ensurePath(w, d);
+    appState[w][d]._meta = {
+      initials: document.getElementById("operatorInitials").value || "N/A",
+      stampedAt: new Date().toISOString()
+    };
+    saveLocal();
+    queueSync(`logs/${w}/${d}/_meta`, appState[w][d]._meta);
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+    render();
+  }
+
+  function setUnitStatus(unit, status) {
+    const w = currentWeek();
+    const d = currentDay();
+    ensurePath(w, d, unit);
+    appState[w][d][unit].status = status;
+    stampColumnMeta();
+    saveLocal();
+    queueSync(`logs/${w}/${d}/${unit}/status`, status);
+    render();
+  }
+
+  function isOutOfRange(item, val, unitStatus) {
+    if (unitStatus === "STANDBY" && item.runOnly) return false;
+    if (val === "" || val === null || val === undefined) return false;
+    if (item.type === "select") {
+      return val.includes("Trouble") || val.includes("Fault") || val.includes("Needs Fill");
+    }
+    const num = parseFloat(val);
+    if (isNaN(num)) return false;
+    return num < item.min || num > item.max;
+  }
+
+  function handleReadingChange(unit, itemId, value, autoAdvanceIndex) {
+    const w = currentWeek();
+    const d = currentDay();
+    ensurePath(w, d, unit);
+    appState[w][d][unit][itemId] = value;
+    stampColumnMeta();
+    saveLocal();
+    queueSync(`logs/${w}/${d}/${unit}/${itemId}`, value);
+
+    const card = document.getElementById(`card_${unit}_${itemId}`);
+    const item = findItem(unit, itemId);
+    const unitStatus = appState[w][d][unit].status || "RUNNING";
+    if (card && item) {
+      card.classList.toggle("out-of-range", isOutOfRange(item, value, unitStatus));
+    }
+  }
+
+  function handleKeyAdvance(e, currentIdx) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const inputs = Array.from(document.querySelectorAll(".log-field:not(:disabled)"));
+      if (inputs[currentIdx + 1]) {
+        inputs[currentIdx + 1].focus();
+        if (inputs[currentIdx + 1].select) inputs[currentIdx + 1].select();
+      }
+    }
+  }
+
+  function findItem(unit, itemId) {
+    for (const sec of UNIT_CONFIG[unit].sections) {
+      for (const it of sec.items) {
+        if (it.id === itemId) return it;
+      }
+    }
+    return null;
+  }
+
+  function render() {
+    const container = document.getElementById("appContainer");
+    const w = currentWeek();
+    const d = currentDay();
+    ensurePath(w, d);
+
+    if (activeTab === "SUMMARY") {
+      renderSummary(container, w, d);
+      return;
+    }
+
+    const unit = activeTab;
+    ensurePath(w, d, unit);
+    const cfg = UNIT_CONFIG[unit];
+    const unitData = appState[w][d][unit];
+    const status = unitData.status || "RUNNING";
+    const meta = appState[w][d]._meta || {};
+
+    let fieldCounter = 0;
+    let html = `
+      <div class="unit-header-card">
+        <div>
+          <div style="font-weight:700;font-size:1rem;">${cfg.name}</div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">
+            Day: <strong>${d}</strong> • Stamp: ${meta.stampedAt ? new Date(meta.stampedAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : "Not stamped"} (${meta.initials || "—"})
+          </div>
+        </div>
+        <div class="status-toggle">
+          <button type="button" class="status-btn ${status === 'RUNNING' ? 'active-run' : ''}" onclick="setUnitStatus('${unit}', 'RUNNING')">RUNNING</button>
+          <button type="button" class="status-btn ${status === 'STANDBY' ? 'active-stby' : ''}" onclick="setUnitStatus('${unit}', 'STANDBY')">STANDBY</button>
+        </div>
+      </div>
+    `;
+
+    for (const section of cfg.sections) {
+      html += `<div class="section-title">${section.title}</div>`;
+      for (const item of section.items) {
+        const val = unitData[item.id] ?? "";
+        const disabled = status === "STANDBY" && item.runOnly;
+        const flagged = isOutOfRange(item, val, status);
+        const idx = fieldCounter++;
+
+        html += `
+          <div id="card_${unit}_${item.id}" class="reading-card ${flagged ? 'out-of-range' : ''} ${disabled ? 'standby-muted' : ''}">
+            <div class="reading-top">
+              <span class="reading-label">${item.label}</span>
+              <span class="reading-range">${item.type === 'select' ? 'Visual / Status' : `${item.min} – ${item.max} ${item.unit}`}</span>
+            </div>
+            <div class="reading-input-row">
+        `;
+
+        if (item.type === "select") {
+          html += `
+            <select class="log-field" ${disabled ? "disabled" : ""}
+              onchange="handleReadingChange('${unit}', '${item.id}', this.value, ${idx})"
+              onkeydown="handleKeyAdvance(event, ${idx})">
+              <option value="">-- Select --</option>
+              ${item.options.map(opt => `<option value="${opt}" ${val === opt ? "selected" : ""}>${opt}</option>`).join("")}
+            </select>
+          `;
+        } else {
+          html += `
+            <input class="log-field" type="number" inputmode="decimal" step="${item.step || 'any'}"
+              value="${val}" placeholder="${disabled ? 'Standby (Skipped)' : 'Enter reading'}"
+              ${disabled ? "disabled" : ""}
+              oninput="handleReadingChange('${unit}', '${item.id}', this.value, ${idx})"
+              onkeydown="handleKeyAdvance(event, ${idx})" />
+            <span class="unit-tag">${item.unit}</span>
+          `;
+        }
+
+        html += `
+            </div>
+            <div class="alert-text">⚠ Out of normal operating range (${item.type === 'select' ? 'Check equipment' : `${item.min}–${item.max} ${item.unit}`})</div>
+          </div>
+        `;
+      }
+    }
+
+    container.innerHTML = html;
+  }
+
+  function renderSummary(container, w, d) {
+    const dayData = appState[w][d] || {};
+    let html = `<div class="section-title">Shift Summary — ${w} (${d})</div>`;
+
+    ["A0", "A1", "A2", "A3"].forEach(unit => {
+      const uData = dayData[unit] || { status: "RUNNING" };
+      const cfg = UNIT_CONFIG[unit];
+      let total = 0, filled = 0, alerts = [];
+
+      cfg.sections.forEach(sec => sec.items.forEach(item => {
+        if (uData.status === "STANDBY" && item.runOnly) return;
+        total++;
+        const val = uData[item.id];
+        if (val !== undefined && val !== "") {
+          filled++;
+          if (isOutOfRange(item, val, uData.status)) {
+            alerts.push(`${item.label}: ${val} ${item.unit || ""}`);
+          }
+        }
+      }));
+
+      html += `
+        <div class="summary-card">
+          <div class="summary-row">
+            <strong>${cfg.name}</strong>
+            <span>${uData.status || "RUNNING"}</span>
+          </div>
+          <div class="summary-row">
+            <span>Completed Readings</span>
+            <strong>${filled} / ${total}</strong>
+          </div>
+          <div class="summary-row">
+            <span>Out-of-Range Flags</span>
+            <span>${alerts.length ? `<span class="flag-pill">${alerts.length} ALERT(S)</span>` : "✅ All Normal"}</span>
+          </div>
+          ${alerts.map(a => `<div style="color:#fca5a5;font-size:0.8rem;margin-top:4px;">• ${a}</div>`).join("")}
+        </div>
+      `;
+    });
+
+    container.innerHTML = html;
+  }
+
+  function saveLocal() {
+    localStorage.setItem("mbcs_ops_state", JSON.stringify(appState));
+  }
+
+  function queueSync(path, payload) {
+    outbox = outbox.filter(entry => entry.path !== path);
+    outbox.push({ path, payload, ts: Date.now() });
+    localStorage.setItem("mbcs_ops_outbox", JSON.stringify(outbox));
+    updateSyncUI();
+    flushOutbox(false);
+  }
+
+  function updateSyncUI(statusOverride) {
+    document.getElementById("queueCount").textContent = outbox.length;
+    const dot = document.getElementById("syncDot");
+    const text = document.getElementById("syncText");
+
+    if (statusOverride === "SYNCING") {
+      dot.className = "dot";
+      text.textContent = "Syncing...";
+      return;
+    }
+    if (!navigator.onLine) {
+      dot.className = "dot offline";
+      text.textContent = `Offline (${outbox.length} queued)`;
+    } else if (outbox.length > 0) {
+      dot.className = "dot";
+      text.textContent = `Pending (${outbox.length})`;
+    } else {
+      dot.className = "dot online";
+      text.textContent = "Live Synced";
+    }
+  }
+
+  let flushing = false;
+  async function flushOutbox(manual = false) {
+    if (flushing) return;
+    if (!navigator.onLine) {
+      updateSyncUI();
+      if (manual) alert("Device is offline. Readings are safely queued and will sync automatically when service returns.");
+      return;
+    }
+    if (outbox.length === 0) {
+      await pullFromFirebase();
+      updateSyncUI();
+      return;
+    }
+
+    flushing = true;
+    updateSyncUI("SYNCING");
+
+    const batch = [...outbox];
+    for (const item of batch) {
+      try {
+        const res = await fetch(`${DB_URL}/${item.path}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item.payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        outbox = outbox.filter(x => x.path !== item.path || x.ts !== item.ts);
+        localStorage.setItem("mbcs_ops_outbox", JSON.stringify(outbox));
+      } catch (err) {
+        console.warn("Sync paused:", err);
+        break;
+      }
+    }
+
+    flushing = false;
+    updateSyncUI();
+  }
+
+  async function pullFromFirebase() {
+    if (!navigator.onLine || outbox.length > 0) return;
+    const w = currentWeek();
+    try {
+      const res = await fetch(`${DB_URL}/logs/${w}.json`);
+      if (!res.ok) return;
+      const remoteWeek = await res.json();
+      if (remoteWeek) {
+        appState[w] = { ...(appState[w] || {}), ...remoteWeek };
+        saveLocal();
+        render();
+      }
+      updateSyncUI();
+    } catch (e) {
+      updateSyncUI();
+    }
+  }
+
+  async function archiveWeek() {
+    const w = currentWeek();
+    if (!confirm(`Archive all logs for ${w} to Firebase archives?`)) return;
+    const payload = { archivedAt: new Date().toISOString(), data: appState[w] || {} };
+    queueSync(`archives/${w}_${Date.now()}`, payload);
+  }
+
+  if ("serviceWorker" in navigator) {
+    const swCode = `
+      const CACHE = "mbcs-ops-v10";
+      self.addEventListener("install", e => {
+        self.skipWaiting();
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./"])));
+      });
+      self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+      self.addEventListener("fetch", e => {
+        if (e.request.url.includes("firebaseio.com")) return;
+        e.respondWith(
+          fetch(e.request).then(res => {
+            const copy = res.clone();
+            caches.open(CACHE).then(c => c.put(e.request, copy));
+            return res;
+          }).catch(() => caches.match(e.request))
+        );
+      });
+    `;
+    const blob = new Blob([swCode], { type: "application/javascript" });
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+  }
+
+  window.addEventListener("online", () => flushOutbox(false));
+  window.addEventListener("offline", () => updateSyncUI());
+
+  initDefaults();
+  render();
+  flushOutbox(false);
+  setInterval(() => {
+    if (outbox.length > 0) flushOutbox(false);
+    else pullFromFirebase();
+  }, 15000);
+</script>
+</body>
+</html>
