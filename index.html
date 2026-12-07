@@ -1,1008 +1,985 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Mt. Bracey Log" />
-  <title>Mount Bracey Compressor Station - Weekly Logs (v8)</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-alt: #273549;
-      --border: #334155;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-    }
-    * {
-      box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-    body {
-      margin: 0;
-      background-color: var(--bg);
-      color: var(--text);
-      padding-bottom: 70px;
-    }
-    #errorBanner {
-      display: none;
-      background-color: #7f1d1d;
-      color: #fecaca;
-      padding: 10px 16px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      border-bottom: 1px solid #ef4444;
-    }
-    header {
-      background-color: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .header-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .title-area {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    h1 {
-      font-size: 1.05rem;
-      margin: 0;
-      letter-spacing: 0.3px;
-      color: #fff;
-    }
-    .version-tag {
-      font-size: 0.72rem;
-      font-weight: 700;
-      background-color: #334155;
-      color: #cbd5e1;
-      padding: 2px 7px;
-      border-radius: 4px;
-    }
-    .sync-badge {
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .sync-live {
-      background-color: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.45);
-    }
-    .sync-offline {
-      background-color: rgba(245, 158, 11, 0.18);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-    }
-    .sync-error {
-      background-color: rgba(239, 68, 68, 0.18);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
-    }
-    .station-switcher {
-      display: inline-flex;
-      background-color: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 3px;
-      gap: 4px;
-    }
-    .station-btn {
-      background: transparent;
-      color: var(--text-muted);
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-    }
-    .station-btn.active {
-      background-color: var(--primary);
-      color: #fff;
-    }
-    .actions {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    button {
-      padding: 7px 11px;
-      border: none;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .btn-sync { background-color: #059669; color: white; }
-    .btn-primary { background-color: var(--primary); color: white; }
-    .btn-secondary { background-color: var(--surface-alt); color: #e2e8f0; border: 1px solid var(--border); }
-    .btn-danger { background-color: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
-    .meta-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      margin-top: 8px;
-    }
-    .meta-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .meta-group label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    input, select {
-      background-color: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 6px 8px;
-      font-size: 0.88rem;
-    }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-    .tabs {
-      display: flex;
-      overflow-x: auto;
-      background-color: var(--surface-alt);
-      border-bottom: 1px solid var(--border);
-      padding: 0 10px;
-      gap: 4px;
-    }
-    .tab {
-      background: transparent;
-      color: var(--text-muted);
-      border-radius: 0;
-      padding: 10px 12px;
-      white-space: nowrap;
-      border-bottom: 3px solid transparent;
-      font-size: 0.82rem;
-    }
-    .tab.active {
-      color: #fff;
-      border-bottom-color: var(--primary);
-      background-color: rgba(59, 130, 246, 0.14);
-    }
-    .container {
-      max-width: 1400px;
-      margin: 16px auto;
-      padding: 0 12px;
-    }
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .section-title {
-      font-size: 1rem;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .area-badge {
-      display: inline-block;
-      background-color: rgba(59, 130, 246, 0.2);
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.4);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 0.78rem;
-      margin-right: 8px;
-    }
-    .table-wrapper {
-      overflow-x: auto;
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      -webkit-overflow-scrolling: touch;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 1020px;
-    }
-    th, td {
-      padding: 9px 7px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      font-size: 0.84rem;
-    }
-    th {
-      background-color: var(--surface-alt);
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .sticky-col {
-      position: sticky;
-      left: 0;
-      background-color: var(--surface);
-      z-index: 2;
-      border-right: 1px solid var(--border);
-    }
-    th.sticky-col {
-      background-color: var(--surface-alt);
-      z-index: 3;
-    }
-    tr.sub-banner td {
-      background-color: rgba(59, 130, 246, 0.16);
-      color: #93c5fd;
-      font-weight: 700;
-      padding: 8px 12px;
-    }
-    .col-item { min-width: 210px; font-weight: 500; }
-    .col-tag { min-width: 80px; color: #93c5fd; font-family: monospace; }
-    .col-range { min-width: 105px; color: var(--text-muted); }
-    .col-day { width: 82px; }
-    .col-typical { min-width: 110px; color: #a7f3d0; font-size: 0.78rem; }
-    .col-comment { min-width: 170px; }
-    .cell-input {
-      width: 100%;
-      padding: 6px 4px;
-      font-size: 0.85rem;
-      text-align: center;
-    }
-    .comment-input {
-      width: 100%;
-      padding: 6px 8px;
-      font-size: 0.84rem;
-    }
-    .out-of-range {
-      border-color: var(--danger) !important;
-      background-color: rgba(239, 68, 68, 0.2) !important;
-      color: #fecaca !important;
-    }
-    .in-range {
-      border-color: rgba(16, 185, 129, 0.5);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>MBCS OPS - Field Logs (v9)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #334155;
+    --border: #475569;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --ok: #22c55e;
+    --ok-bg: rgba(34, 197, 94, 0.16);
+    --warn: #f59e0b;
+    --warn-bg: rgba(245, 158, 11, 0.16);
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.16);
+    --radius: 14px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Lock Screen */
+  #lockScreen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+  }
+  #lockScreen.hidden { display: none; }
+  .lock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+  }
+  .lock-badge {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .lock-title {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .lock-sub {
+    margin: 0 0 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .pin-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: transparent;
+    transition: all 0.15s ease;
+  }
+  .pin-dot.filled {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.1);
+  }
+  .pin-dot.error {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .key-btn {
+    background: var(--surface-2);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 600;
+    height: 58px;
+    border-radius: 12px;
+    cursor: pointer;
+    active: transform: scale(0.96);
+  }
+  .key-btn:active {
+    background: var(--accent-dark);
+  }
+  .key-btn.secondary {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  /* App Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding: 12px 16px 10px;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .station-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    margin: 0;
+    line-height: 1.2;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+  }
+  .status-dot.online { background: var(--ok); }
+  .status-dot.offline { background: var(--danger); }
+
+  /* Operator & Date Bar */
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .meta-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .meta-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* Day Selector Pills */
+  .day-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .day-strip::-webkit-scrollbar { display: none; }
+  .day-pill {
+    flex: 1;
+    min-width: 46px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 10px;
+    padding: 7px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .day-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0f172a;
+  }
+
+  /* Unit / Building Tabs */
+  .unit-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .unit-bar::-webkit-scrollbar { display: none; }
+  .unit-tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .unit-tab.active {
+    background: var(--surface-2);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Progress Card */
+  .progress-wrap {
+    margin: 10px 16px 12px;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--ok);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  /* Inspection Cards */
+  .cards-container {
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .log-card {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 4px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    transition: border-color 0.2s ease;
+  }
+  .log-card.state-ok { border-left-color: var(--ok); }
+  .log-card.state-warn { border-left-color: var(--warn); }
+  .log-card.state-alert { border-left-color: var(--danger); }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .item-name {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.3;
+  }
+  .item-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    background: var(--bg);
+    color: var(--accent);
+    padding: 3px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .item-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .spec-badge strong { color: var(--text); }
+
+  /* Touch Controls */
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .choice-btn {
+    height: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .choice-btn.selected-ok {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #052e16;
+  }
+  .choice-btn.selected-bad {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+
+  .num-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .num-input {
+    flex: 1;
+    height: 48px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 700;
+    padding: 0 14px;
+  }
+  .num-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .unit-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    min-width: 44px;
+  }
+
+  .note-input {
+    width: 100%;
+    margin-top: 10px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  /* Views */
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+
+  .panel-card {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 14px 16px;
+  }
+  .panel-card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  .panel-card p {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+  .action-btn {
+    width: 100%;
+    height: 46px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .action-btn.secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .action-btn.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 68px;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    z-index: 60;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .nav-btn.active {
+    color: var(--accent);
+  }
+  .nav-icon {
+    font-size: 19px;
+    line-height: 1;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 82px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--accent);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+</style>
 </head>
 <body>
 
-<div id="errorBanner"></div>
-
-<header>
-  <div class="header-top">
-    <div class="title-area">
-      <h1>MOUNT BRACEY COMPRESSOR STATION</h1>
-      <span class="version-tag">v8</span>
-      <span id="syncBadge" class="sync-badge sync-offline">Connecting...</span>
+<!-- 4-Digit Crew PIN Gate -->
+<div id="lockScreen">
+  <div class="lock-card">
+    <span class="lock-badge">MBCS OPS v9</span>
+    <h2 class="lock-title">Crew Access PIN</h2>
+    <p class="lock-sub" id="lockHint">Enter 4-digit station PIN to unlock logs</p>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
     </div>
-    <div class="actions">
-      <button id="btnSyncNow" class="btn-sync" type="button">Sync Now</button>
-      <button id="btnExportActive" class="btn-primary" type="button">Export Active CSV</button>
-      <button id="btnExportAll" class="btn-secondary" type="button">Export All (A0-A3)</button>
-      <button id="btnClearActive" class="btn-danger" type="button">Clear Active</button>
+    <div class="keypad">
+      <button class="key-btn" onclick="pressPin('1')">1</button>
+      <button class="key-btn" onclick="pressPin('2')">2</button>
+      <button class="key-btn" onclick="pressPin('3')">3</button>
+      <button class="key-btn" onclick="pressPin('4')">4</button>
+      <button class="key-btn" onclick="pressPin('5')">5</button>
+      <button class="key-btn" onclick="pressPin('6')">6</button>
+      <button class="key-btn" onclick="pressPin('7')">7</button>
+      <button class="key-btn" onclick="pressPin('8')">8</button>
+      <button class="key-btn" onclick="pressPin('9')">9</button>
+      <button class="key-btn secondary" onclick="clearPin()">Clear</button>
+      <button class="key-btn" onclick="pressPin('0')">0</button>
+      <button class="key-btn secondary" onclick="backspacePin()">Del</button>
     </div>
-  </div>
-
-  <div class="meta-bar">
-    <div class="station-switcher" id="stationSwitcher"></div>
-    <div class="meta-group">
-      <label for="logDate">Date:</label>
-      <input type="date" id="logDate" />
-    </div>
-    <div class="meta-group">
-      <label for="operatorName">Name:</label>
-      <input type="text" id="operatorName" placeholder="Operator name" />
-    </div>
-    <div class="meta-group">
-      <label for="dayFilter">View:</label>
-      <select id="dayFilter">
-        <option value="all">All 7 Readings</option>
-        <option value="0">Reading 1 (Mon)</option>
-        <option value="1">Reading 2 (Tue)</option>
-        <option value="2">Reading 3 (Wed)</option>
-        <option value="3">Reading 4 (Thu)</option>
-        <option value="4">Reading 5 (Fri)</option>
-        <option value="5">Reading 6 (Sat)</option>
-        <option value="6">Reading 7 (Sun)</option>
-      </select>
-    </div>
-  </div>
-</header>
-
-<div class="tabs" id="tabsContainer"></div>
-
-<div class="container">
-  <div class="section-header">
-    <div class="section-title" id="activeSectionTitle"></div>
-  </div>
-  <div class="table-wrapper">
-    <table id="logTable">
-      <thead>
-        <tr id="tableHeaderRow"></tr>
-      </thead>
-      <tbody id="tableBody"></tbody>
-    </table>
   </div>
 </div>
 
+<header>
+  <div class="header-top">
+    <h1 class="station-title">MOUNT BRACEY OPS</h1>
+    <div class="status-pill" id="syncBadge">
+      <span class="status-dot" id="syncDot"></span>
+      <span id="syncText">Connecting...</span>
+    </div>
+  </div>
+
+  <div class="meta-row">
+    <input type="date" id="logDate" class="meta-input" aria-label="Log Date">
+    <input type="text" id="operatorName" class="meta-input" placeholder="Operator Initials / Name" aria-label="Operator Name">
+  </div>
+
+  <div class="day-strip" id="dayStrip">
+    <button class="day-pill active" data-day="0">Mon</button>
+    <button class="day-pill" data-day="1">Tue</button>
+    <button class="day-pill" data-day="2">Wed</button>
+    <button class="day-pill" data-day="3">Thu</button>
+    <button class="day-pill" data-day="4">Fri</button>
+    <button class="day-pill" data-day="5">Sat</button>
+    <button class="day-pill" data-day="6">Sun</button>
+  </div>
+</header>
+
+<!-- TAB 1: FIELD LOGS -->
+<main id="view-logs" class="view-section active">
+  <div class="unit-bar" id="unitBar">
+    <button class="unit-tab active" data-unit="A0">A0 Station / Aux</button>
+    <button class="unit-tab" data-unit="A1">A1 Compressor</button>
+    <button class="unit-tab" data-unit="A2">A2 Compressor</button>
+    <button class="unit-tab" data-unit="A3">A3 Compressor</button>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span id="progressLabel">A0 Station — Mon Progress</span>
+      <span id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="cards-container" id="cardsContainer"></div>
+</main>
+
+<!-- TAB 2: EXPORT & SYNC -->
+<section id="view-export" class="view-section">
+  <div class="panel-card">
+    <h3>Cloud & Offline Sync</h3>
+    <p>Readings save locally on your phone immediately and sync automatically to Firebase Realtime Database when signal is available.</p>
+    <button class="action-btn" onclick="syncNow()">Sync Now to Firebase</button>
+  </div>
+
+  <div class="panel-card">
+    <h3>CSV Reports</h3>
+    <p>Download weekly log sheets for compliance records or email handoff.</p>
+    <button class="action-btn secondary" onclick="exportCSV(false)">Export Active Unit CSV</button>
+    <button class="action-btn secondary" onclick="exportCSV(true)">Export Full Station (A0–A3) CSV</button>
+  </div>
+</section>
+
+<!-- TAB 3: SETTINGS & SECURITY -->
+<section id="view-settings" class="view-section">
+  <div class="panel-card">
+    <h3>Crew PIN Security</h3>
+    <p>Update the 4-digit crew PIN stored on this device or lock the screen between shifts.</p>
+    <button class="action-btn secondary" onclick="changePin()">Change 4-Digit Crew PIN</button>
+    <button class="action-btn secondary" onclick="lockApp()">Lock App Now</button>
+  </div>
+
+  <div class="panel-card">
+    <h3>Weekly Reset</h3>
+    <p>Clear readings for the currently selected unit after exporting your weekly CSV.</p>
+    <button class="action-btn danger" onclick="clearActiveUnit()">Clear Active Unit Readings</button>
+  </div>
+</section>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-view="view-logs">
+    <span class="nav-icon">&#9776;</span>
+    <span>Field Log</span>
+  </button>
+  <button class="nav-btn" data-view="view-export">
+    <span class="nav-icon">&#8645;</span>
+    <span>Sync & CSV</span>
+  </button>
+  <button class="nav-btn" data-view="view-settings">
+    <span class="nav-icon">&#9881;</span>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<div class="toast" id="toast">Saved</div>
+
 <script>
-  window.onerror = function (msg, url, line) {
-    var b = document.getElementById("errorBanner");
-    if (b) {
-      b.style.display = "block";
-      b.textContent = "App Error (line " + line + "): " + msg;
-    }
+  const FIREBASE_DB_URL = "https://mount-bracey-ops-check-default-rtdb.firebaseio.com";
+  const DEFAULT_PIN = "2468";
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  const CHECKLIST_DATA = {
+    A0: [
+      { id: "a0_1", tag: "ESD-001", name: "Station ESD & Fire/Gas Panel Normal", type: "yn", expected: "Yes", typical: "Yes" },
+      { id: "a0_2", tag: "IA-101", name: "Instrument Air Header Pressure", type: "num", unit: "psi", min: 105, max: 125, typical: "115 psi" },
+      { id: "a0_3", tag: "FG-204", name: "Fuel Gas Scrubbers Level & Dump", type: "ok", expected: "OK", typical: "OK" },
+      { id: "a0_4", tag: "BAT-01", name: "24VDC Station Charger & Battery Bank", type: "num", unit: "VDC", min: 26.0, max: 27.8, typical: "27.1 VDC" },
+      { id: "a0_5", tag: "HTR-02", name: "Building Catalytic Heaters & Louvers", type: "ok", expected: "OK", typical: "OK" }
+    ],
+    A1: [
+      { id: "a1_1", tag: "PI-1101", name: "Unit A1 Suction Pressure", type: "num", unit: "kPa", min: 2200, max: 2800, typical: "2510 kPa" },
+      { id: "a1_2", tag: "PI-1102", name: "Unit A1 Discharge Pressure", type: "num", unit: "kPa", min: 6800, max: 7600, typical: "7240 kPa" },
+      { id: "a1_3", tag: "TI-1105", name: "Engine Jacket Water Temp", type: "num", unit: "°C", min: 80, max: 92, typical: "86 °C" },
+      { id: "a1_4", tag: "PI-1108", name: "Compressor Frame Lube Oil Pressure", type: "num", unit: "psi", min: 45, max: 65, typical: "55 psi" },
+      { id: "a1_5", tag: "LSL-112", name: "Day Tank & Crankcase Oil Levels", type: "ok", expected: "OK", typical: "OK" }
+    ],
+    A2: [
+      { id: "a2_1", tag: "PI-2101", name: "Unit A2 Suction Pressure", type: "num", unit: "kPa", min: 2200, max: 2800, typical: "2505 kPa" },
+      { id: "a2_2", tag: "PI-2102", name: "Unit A2 Discharge Pressure", type: "num", unit: "kPa", min: 6800, max: 7600, typical: "7230 kPa" },
+      { id: "a2_3", tag: "TI-2105", name: "Engine Jacket Water Temp", type: "num", unit: "°C", min: 80, max: 92, typical: "85 °C" },
+      { id: "a2_4", tag: "PI-2108", name: "Compressor Frame Lube Oil Pressure", type: "num", unit: "psi", min: 45, max: 65, typical: "54 psi" },
+      { id: "a2_5", tag: "LSL-212", name: "Day Tank & Crankcase Oil Levels", type: "ok", expected: "OK", typical: "OK" }
+    ],
+    A3: [
+      { id: "a3_1", tag: "PI-3101", name: "Unit A3 Suction Pressure", type: "num", unit: "kPa", min: 2200, max: 2800, typical: "2515 kPa" },
+      { id: "a3_2", tag: "PI-3102", name: "Unit A3 Discharge Pressure", type: "num", unit: "kPa", min: 6800, max: 7600, typical: "7250 kPa" },
+      { id: "a3_3", tag: "TI-3105", name: "Engine Jacket Water Temp", type: "num", unit: "°C", min: 80, max: 92, typical: "87 °C" },
+      { id: "a3_4", tag: "PI-3108", name: "Compressor Frame Lube Oil Pressure", type: "num", unit: "psi", min: 45, max: 65, typical: "56 psi" },
+      { id: "a3_5", tag: "LSL-312", name: "Day Tank & Crankcase Oil Levels", type: "ok", expected: "OK", typical: "OK" }
+    ]
   };
 
-  var FIREBASE_DB_URL = "https://mount-bracey-ops-check-default-rtdb.firebaseio.com";
-  var STORAGE_KEY = "mount_bracey_weekly_logs_v8";
-  var QUEUE_KEY = "mount_bracey_sync_queue_v8";
-  var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-  var STATION_AREAS = [
-    { id: "A0", label: "A0", fullTitle: "A0 MOUNT BRACEY COMPRESSOR STATION - OPERATIONS WEEKLY LOG", unitPrefix: "A0" },
-    { id: "A1", label: "A1", fullTitle: "A1 MOUNT BRACEY COMPRESSOR STATION - OPERATIONS WEEKLY LOG", unitPrefix: "A1" },
-    { id: "A2", label: "A2", fullTitle: "A2 MOUNT BRACEY COMPRESSOR STATION - OPERATIONS WEEKLY LOG", unitPrefix: "A2" },
-    { id: "A3", label: "A3", fullTitle: "A3 MOUNT BRACEY COMPRESSOR STATION - OPERATIONS WEEKLY LOG", unitPrefix: "A3" }
-  ];
-
-  function buildSectionsForArea(area) {
-    if (area.id === "A0") {
-      return [
-        {
-          id: "personnel",
-          title: "PERSONNEL BUILDING (A0)",
-          items: [
-            { label: "Water/sewer system working?", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-            { label: "HVAC working?", tag: "", range: "Y or N", type: "yn", typical: "Y" }
-          ]
-        },
-        {
-          id: "heated_storage",
-          title: "HEATED STORAGE BUILDING (A0)",
-          items: [
-            { label: "HVAC working?", tag: "", range: "Y or N", type: "yn", typical: "Y" }
-          ]
-        },
-        {
-          id: "a0_ppu",
-          title: "A0 PPU BUILDING",
-          items: [
-            { label: "Unit Running?", tag: "", range: "Y or N", type: "yn", typical: "" },
-            { label: "Fuel gas inlet pressure", tag: "", range: "0-680 kPa", min: 0, max: 680, type: "number", typical: "410 kPa" },
-            { label: "Hot Oil Heater Running?", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-            { label: "Hot Oil Pump Running?", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-            { label: "Engine hours", tag: "", range: "Hrs", type: "number", typical: "" },
-            { label: "Engine lube oil pressure", tag: "", range: "kPa", type: "number", typical: "kPa" },
-            { label: "Engine coolant temperature", tag: "", range: "C", type: "number", typical: "75 C" },
-            { label: "Engine oil temperature", tag: "", range: "C", type: "number", typical: "75 C" },
-            { label: "Battery charger DC voltage", tag: "", range: "VDC", type: "number", typical: "27 VDC" },
-            { label: "Battery charger DC amperage", tag: "", range: "Amps", type: "number", typical: "15 Amps" },
-            { label: "Battery bank condition (visual)", tag: "", range: "OK?", type: "ok", typical: "OK" },
-            { label: "Block heater working", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-            { label: "Circ. pump working", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-            { label: "Catalytic heaters working?", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-            { label: "Electric heaters working?", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-            { label: "Make up lube oil tank level", tag: "", range: "Gal", type: "number", typical: "" },
-            { label: "HVAC working?", tag: "", range: "Y or N", type: "yn", typical: "Y" }
-          ]
-        },
-        {
-          id: "drum_racks",
-          title: "DRUM RACKS (A0)",
-          items: [
-            { isBanner: true, label: "DRUM RACK #1" },
-            { label: "Visual inspection (Drum Rack #1)", tag: "", range: "OK?", type: "ok", typical: "OK" },
-            { isBanner: true, label: "DRUM RACK #2" },
-            { label: "Visual inspection (Drum Rack #2)", tag: "", range: "OK?", type: "ok", typical: "OK" }
-          ]
-        }
-      ];
-    }
-
-    var u = area.unitPrefix;
-    var apuOpts = area.id === "A1" ? ["", "1", "2", "3", "A0"] : ["", "1", "2", "3"];
-    var apuRange = area.id === "A1" ? "1, 2, 3, or A0" : "1, 2, or 3";
-
-    return [
-      {
-        id: "electrical",
-        title: u + " ELECTRICAL BUILDING",
-        items: [
-          { isBanner: true, label: "600VAC System" },
-          { label: "Voltage (A)", tag: "", range: "VAC", type: "number", typical: "600 volts" },
-          { label: "Voltage (B)", tag: "", range: "VAC", type: "number", typical: "600 volts" },
-          { label: "Voltage (C)", tag: "", range: "VAC", type: "number", typical: "600 volts" },
-          { label: "Amperage (A)", tag: "", range: "A", type: "number", typical: "" },
-          { label: "Amperage (B)", tag: "", range: "A", type: "number", typical: "" },
-          { label: "Amperage (C)", tag: "", range: "A", type: "number", typical: "" },
-          { label: "Frequency", tag: "", range: "Hz", type: "number", typical: "60 hz" },
-          { label: "APU is running?", tag: "", range: apuRange, type: "select", options: apuOpts, typical: "" },
-          { label: "HVAC working?", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-          { isBanner: true, label: "UPS System" },
-          { label: "24 VDC battery bank condition (visual)", tag: "", range: "OK?", type: "ok", typical: "OK" },
-          { label: "24 VDC Charger voltage", tag: "", range: "0-50 VDC", min: 0, max: 50, type: "number", typical: "27 VDC" },
-          { label: "24 VDC Charger amperage", tag: "", range: "0-100 Amps", min: 0, max: 100, type: "number", typical: "10 Amps" },
-          { label: "120 VDC battery bank condition (visual)", tag: "", range: "OK?", type: "ok", typical: "OK" },
-          { label: "120 VDC Charger voltage", tag: "", range: "0-200 VDC", min: 0, max: 200, type: "number", typical: "135 VDC" },
-          { label: "120 VDC Charger amperage", tag: "", range: "0-300 Amps", min: 0, max: 300, type: "number", typical: "20 Amps" },
-          { label: "Invertor amperage", tag: "", range: "0-75 Amps", min: 0, max: 75, type: "number", typical: "0 Amps" },
-          { label: "Invertor voltage", tag: "", range: "0-150 VAC", min: 0, max: 150, type: "number", typical: "121 VAC" },
-          { label: "Invertor frequency", tag: "", range: "55-65 Hz", min: 55, max: 65, type: "number", typical: "60 Hz" }
-        ]
-      },
-      {
-        id: "lcm",
-        title: u + " LCM BUILDING",
-        items: [
-          { label: "600 VAC Battery Bank Condition (visual)", tag: "", range: "OK?", type: "ok", typical: "OK" },
-          { label: "600 VDC charger voltage", tag: "", range: "579 - 605", min: 579, max: 605, type: "number", typical: "" },
-          { label: "600 VDC amperage", tag: "", range: "Amps", type: "number", typical: "" },
-          { label: "Charger Alarms", tag: "", range: "Y or N", type: "yn", typical: "N" },
-          { label: "HVAC working", tag: "", range: "Y or N", type: "yn", typical: "Y" }
-        ]
-      },
-      {
-        id: "mechanical",
-        title: u + " MECHANICAL BUILDING",
-        items: [
-          { label: "Control Panel Alarms?", tag: "", range: "Y or N", type: "yn", typical: "N" },
-          { label: "Glycol pump # Running", tag: "", range: "1 or 2", type: "select", options: ["", "1", "2"], typical: "" },
-          { label: "Glycol pump #1 inlet pressure", tag: "PI-4234", range: "0-700 kPa", min: 0, max: 700, type: "number", typical: "140 kPa" },
-          { label: "Glycol pump #1 inlet temperature", tag: "TI-4234", range: "-20 to 120 C", min: -20, max: 120, type: "number", typical: "85 C" },
-          { label: "Glycol pump #2 inlet pressure", tag: "PI-4221", range: "0-700 kPa", min: 0, max: 700, type: "number", typical: "140 kPa" },
-          { label: "Glycol pump #2 inlet temperature", tag: "TI-4220", range: "-20 to 120 C", min: -20, max: 120, type: "number", typical: "85 C" },
-          { label: "Glycol pump outlet pressure", tag: "PI-4230", range: "0-700 kPa", min: 0, max: 700, type: "number", typical: "350 kPa" },
-          { label: "Glycol pump outlet temperature", tag: "TI-4231", range: "-20 to 120 C", min: -20, max: 120, type: "number", typical: "OK?" },
-          { label: "Glycol tank head pressure", tag: "PI-4232", range: "0-700 kPa", min: 0, max: 700, type: "number", typical: "145 kPa" },
-          { label: "Fuel gas regulator inlet pressure", tag: "PI-3118", range: "0-700 kPa", min: 0, max: 700, type: "number", typical: "410 kPa" },
-          { label: "Fuel gas regulator inlet temperature", tag: "TI-3118", range: "-20 to 120 C", min: -20, max: 120, type: "number", typical: "Varies" },
-          { label: "Fuel gas regulator outlet pressure", tag: "PI-3120", range: "0-10 kPa", min: 0, max: 10, type: "number", typical: "1.5 kPa" },
-          { label: "HVAC working? (Heat Medium)", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-          { label: "Air Dryer # 1 dewpoint", tag: "", range: "C", type: "number", typical: "-95 C" },
-          { label: "Air Dryer # 2 dewpoint", tag: "", range: "C", type: "number", typical: "-95 C" },
-          { label: "Air Dryer Filter Diffs OK?", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-          { label: "Wet receiver auto drain solenoid test", tag: "", range: "OK?", type: "ok", typical: "OK" },
-          { label: "Air compressor # 1 hours", tag: "", range: "Hrs", type: "number", typical: "" },
-          { label: "Air compressor # 2 hours", tag: "", range: "Hrs", type: "number", typical: "" },
-          { label: "I/A system drain tank level", tag: "", range: "0-100%", min: 0, max: 100, type: "number", typical: "" },
-          { label: "HVAC working? (Instrument Air)", tag: "", range: "Y or N", type: "yn", typical: "Y" }
-        ]
-      },
-      {
-        id: "ppu",
-        title: u + " PPU BUILDING",
-        items: [
-          { label: "Unit Running?", tag: "", range: "Y or N", type: "yn", typical: "" },
-          { label: "Fuel gas inlet pressure", tag: "", range: "0-680 kPa", min: 0, max: 680, type: "number", typical: "410 kPa" },
-          { label: "Hot Oil Heater Running?", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-          { label: "Hot Oil Pump Running?", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-          { label: "Engine hours", tag: "", range: "Hrs", type: "number", typical: "" },
-          { label: "Engine lube oil pressure", tag: "", range: "Bar", type: "number", typical: "3.4 Bar" },
-          { label: "Engine coolant temperature", tag: "", range: "C", type: "number", typical: "75 C" },
-          { label: "Engine oil temperature", tag: "", range: "C", type: "number", typical: "75 C" },
-          { label: "Battery charger DC voltage", tag: "", range: "VDC", type: "number", typical: "27 VDC" },
-          { label: "Battery charger DC amperage", tag: "", range: "Amps", type: "number", typical: "15 Amps" },
-          { label: "Battery bank condition (visual)", tag: "", range: "OK?", type: "ok", typical: "OK" },
-          { label: "Block heater working", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-          { label: "Circ. pump working", tag: "", range: "Y or N", type: "yn", typical: "N if unit running" },
-          { label: "Catalytic heaters working?", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-          { label: "Electric heaters working?", tag: "", range: "Y or N", type: "yn", typical: "Y" },
-          { label: "Make up lube oil tank level", tag: "", range: "Gal", type: "number", typical: "" },
-          { label: "HVAC working?", tag: "", range: "Y or N", type: "yn", typical: "Y" }
-        ]
-      },
-      {
-        id: "compressor",
-        title: u + " COMPRESSOR BUILDING",
-        items: [
-          { label: "Visual inspection", tag: "", range: "OK?", type: "ok", typical: "OK" },
-          { label: "Compressor BLDG superheater PSV/Glycol", tag: "", range: "Inspect", type: "ok", typical: "Remove plug from vent piping & ensure no glycol leaking" },
-          { label: "HVAC working?", tag: "", range: "Y or N", type: "yn", typical: "Y" }
-        ]
-      },
-      {
-        id: "utility_gas",
-        title: u + " UTILITY GAS ENCLOSURE",
-        items: [
-          { label: "Gas inlet pressure", tag: "PI-3102", range: "0-14000 kPa", min: 0, max: 14000, type: "number", typical: "9000 kPa" },
-          { label: "Gas inlet temperature", tag: "TI-3102", range: "-20 to 120 C", min: -20, max: 120, type: "number", typical: "40 C" },
-          { label: "Gas outlet pressure", tag: "PI-3108", range: "0-700 kPa", min: 0, max: 700, type: "number", typical: "410 kPa" },
-          { label: "Gas outlet temperature", tag: "TI-3107", range: "-20 to 120 C", min: -20, max: 120, type: "number", typical: "0 C" },
-          { label: "Utility gas heater PSV/Glycol Inspection", tag: "", range: "Inspect", type: "ok", typical: "Remove plug from vent piping & ensure no glycol leaking" },
-          { label: "Mercaptan Level", tag: "", range: "0-100%", min: 0, max: 100, type: "number", typical: "75% (0.75)" }
-        ]
-      },
-      {
-        id: "unit_check",
-        title: "UNIT " + u,
-        items: [
-          { label: "Unit " + u + " Visual & Operational Check", tag: "", range: "OK?", type: "ok", typical: "OK" }
-        ]
-      }
-    ];
-  }
-
-  function createEmptyAreaData(defaultTab) {
-    return { activeTab: defaultTab, meta: { date: "", name: "" }, readings: {}, comments: {} };
-  }
-
-  var appState = {
-    activeArea: "A0",
-    areas: {
-      A0: createEmptyAreaData("personnel"),
-      A1: createEmptyAreaData("electrical"),
-      A2: createEmptyAreaData("electrical"),
-      A3: createEmptyAreaData("electrical")
-    }
+  let state = {
+    unit: "A0",
+    day: (new Date().getDay() + 6) % 7,
+    date: new Date().toISOString().slice(0, 10),
+    operator: "",
+    logs: {}
   };
 
-  var pendingQueue = {};
-  var isSyncing = false;
+  let enteredPin = "";
 
-  function setBadge(status, text) {
-    var badge = document.getElementById("syncBadge");
-    if (badge) {
-      badge.className = "sync-badge " + status;
-      badge.textContent = text;
-    }
+  function getStoredPin() {
+    return localStorage.getItem("mbcs_crew_pin") || DEFAULT_PIN;
   }
 
-  function loadLocalState() {
-    try {
-      var saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        var parsed = JSON.parse(saved);
-        if (parsed && parsed.areas) {
-          appState.activeArea = parsed.activeArea || "A0";
-          ["A0", "A1", "A2", "A3"].forEach(function (id) {
-            if (parsed.areas[id]) {
-              appState.areas[id].activeTab = parsed.areas[id].activeTab || appState.areas[id].activeTab;
-              appState.areas[id].meta = Object.assign({ date: "", name: "" }, parsed.areas[id].meta || {});
-              appState.areas[id].readings = parsed.areas[id].readings || {};
-              appState.areas[id].comments = parsed.areas[id].comments || {};
-            }
-          });
-        }
+  function pressPin(digit) {
+    if (enteredPin.length >= 4) return;
+    enteredPin += digit;
+    updatePinDots(false);
+    if (enteredPin.length === 4) {
+      if (enteredPin === getStoredPin()) {
+        sessionStorage.setItem("mbcs_unlocked", "1");
+        document.getElementById("lockScreen").classList.add("hidden");
+        enteredPin = "";
+        updatePinDots(false);
+      } else {
+        updatePinDots(true);
+        document.getElementById("lockHint").textContent = "Incorrect PIN — Try again";
+        setTimeout(() => {
+          enteredPin = "";
+          updatePinDots(false);
+          document.getElementById("lockHint").textContent = "Enter 4-digit station PIN to unlock logs";
+        }, 650);
       }
-      var qSaved = localStorage.getItem(QUEUE_KEY);
-      if (qSaved) pendingQueue = JSON.parse(qSaved) || {};
-    } catch (e) {}
-  }
-
-  function saveLocalState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      localStorage.setItem(QUEUE_KEY, JSON.stringify(pendingQueue));
-    } catch (e) {}
-  }
-
-  function queueWrite(path, value) {
-    pendingQueue[path] = value;
-    saveLocalState();
-    flushQueue();
-  }
-
-  function flushQueue() {
-    var keys = Object.keys(pendingQueue);
-    if (keys.length === 0 || isSyncing) return;
-    isSyncing = true;
-    var batch = Object.assign({}, pendingQueue);
-
-    fetch(FIREBASE_DB_URL + "/weeklyLogs.json", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(batch)
-    })
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        Object.keys(batch).forEach(function (k) {
-          if (pendingQueue[k] === batch[k]) delete pendingQueue[k];
-        });
-        saveLocalState();
-        setBadge("sync-live", "Synced Live");
-      })
-      .catch(function () {
-        setBadge("sync-offline", "Offline (" + Object.keys(pendingQueue).length + " queued)");
-      })
-      .finally(function () {
-        isSyncing = false;
-      });
-  }
-
-  function pullFromCloud() {
-    if (Object.keys(pendingQueue).length > 0) {
-      flushQueue();
-      return;
     }
-    fetch(FIREBASE_DB_URL + "/weeklyLogs.json")
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then(function (remoteData) {
-        setBadge("sync-live", "Synced Live");
-        if (!remoteData) return;
-        var changed = false;
-        ["A0", "A1", "A2", "A3"].forEach(function (areaId) {
-          if (remoteData[areaId]) {
-            var rMeta = Object.assign({ date: "", name: "" }, remoteData[areaId].meta || {});
-            var rRead = remoteData[areaId].readings || {};
-            var rComm = remoteData[areaId].comments || {};
-            if (
-              JSON.stringify(appState.areas[areaId].meta) !== JSON.stringify(rMeta) ||
-              JSON.stringify(appState.areas[areaId].readings) !== JSON.stringify(rRead) ||
-              JSON.stringify(appState.areas[areaId].comments) !== JSON.stringify(rComm)
-            ) {
-              appState.areas[areaId].meta = rMeta;
-              appState.areas[areaId].readings = rRead;
-              appState.areas[areaId].comments = rComm;
-              changed = true;
-            }
-          }
-        });
-        if (changed) {
-          saveLocalState();
-          syncMetaInputs();
-          renderTable();
-        }
-      })
-      .catch(function () {
-        setBadge("sync-offline", "Offline Mode");
-      });
   }
 
-  function manualSync() {
-    setBadge("sync-offline", "Syncing...");
-    flushQueue();
-    pullFromCloud();
+  function backspacePin() {
+    enteredPin = enteredPin.slice(0, -1);
+    updatePinDots(false);
   }
 
-  function syncMetaInputs() {
-    var current = appState.areas[appState.activeArea];
-    var dateEl = document.getElementById("logDate");
-    var nameEl = document.getElementById("operatorName");
-    if (dateEl && document.activeElement !== dateEl) dateEl.value = current.meta.date || "";
-    if (nameEl && document.activeElement !== nameEl) nameEl.value = current.meta.name || "";
+  function clearPin() {
+    enteredPin = "";
+    updatePinDots(false);
   }
 
-  function saveMeta() {
-    var areaId = appState.activeArea;
-    var dateVal = document.getElementById("logDate").value;
-    var nameVal = document.getElementById("operatorName").value;
-    appState.areas[areaId].meta.date = dateVal;
-    appState.areas[areaId].meta.name = nameVal;
-    saveLocalState();
-    queueWrite(areaId + "/meta/date", dateVal);
-    queueWrite(areaId + "/meta/name", nameVal);
-  }
-
-  function renderStationSwitcher() {
-    var container = document.getElementById("stationSwitcher");
-    container.innerHTML = "";
-    STATION_AREAS.forEach(function (area) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "station-btn" + (area.id === appState.activeArea ? " active" : "");
-      btn.textContent = area.label;
-      btn.onclick = function () {
-        appState.activeArea = area.id;
-        saveLocalState();
-        syncMetaInputs();
-        renderStationSwitcher();
-        renderTabs();
-        renderTable();
-      };
-      container.appendChild(btn);
+  function updatePinDots(isError) {
+    const dots = document.querySelectorAll("#pinDots .pin-dot");
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle("filled", idx < enteredPin.length);
+      dot.classList.toggle("error", isError);
     });
   }
 
-  function renderTabs() {
-    var areaObj = STATION_AREAS.find(function (a) { return a.id === appState.activeArea; });
-    var sections = buildSectionsForArea(areaObj);
-    var current = appState.areas[appState.activeArea];
-
-    if (!sections.some(function (s) { return s.id === current.activeTab; })) {
-      current.activeTab = sections[0].id;
-    }
-
-    var container = document.getElementById("tabsContainer");
-    container.innerHTML = "";
-    sections.forEach(function (sec) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tab" + (sec.id === current.activeTab ? " active" : "");
-      btn.textContent = sec.title;
-      btn.onclick = function () {
-        current.activeTab = sec.id;
-        saveLocalState();
-        renderTabs();
-        renderTable();
-      };
-      container.appendChild(btn);
-    });
+  function lockApp() {
+    sessionStorage.removeItem("mbcs_unlocked");
+    enteredPin = "";
+    updatePinDots(false);
+    document.getElementById("lockScreen").classList.remove("hidden");
   }
 
-  function checkValidation(item, val) {
+  function changePin() {
+    const nextPin = prompt("Enter a new 4-digit Crew PIN:");
+    if (nextPin && /^\d{4}$/.test(nextPin)) {
+      localStorage.setItem("mbcs_crew_pin", nextPin);
+      showToast("Crew PIN updated");
+    } else if (nextPin !== null) {
+      showToast("PIN must be exactly 4 digits");
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  function loadLocal() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("mbcs_ops_v9") || "{}");
+      if (saved.logs) state.logs = saved.logs;
+      if (saved.operator) state.operator = saved.operator;
+      if (saved.date) state.date = saved.date;
+    } catch (e) {}
+  }
+
+  function saveLocal() {
+    localStorage.setItem("mbcs_ops_v9", JSON.stringify({
+      logs: state.logs,
+      operator: state.operator,
+      date: state.date
+    }));
+  }
+
+  function getEntry(itemId, dayIdx) {
+    return (state.logs[itemId] && state.logs[itemId][dayIdx]) || { val: "", note: "" };
+  }
+
+  function setEntry(itemId, dayIdx, val, note) {
+    if (!state.logs[itemId]) state.logs[itemId] = {};
+    const prev = getEntry(itemId, dayIdx);
+    state.logs[itemId][dayIdx] = {
+      val: val !== undefined ? val : prev.val,
+      note: note !== undefined ? note : prev.note,
+      updatedAt: new Date().toISOString(),
+      operator: state.operator
+    };
+    saveLocal();
+    renderCards();
+    pushEntryFirebase(itemId, dayIdx, state.logs[itemId][dayIdx]);
+  }
+
+  async function pushEntryFirebase(itemId, dayIdx, payload) {
+    const dot = document.getElementById("syncDot");
+    const txt = document.getElementById("syncText");
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/weeklyLogs/${state.date}/${itemId}/day_${dayIdx}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        dot.className = "status-dot online";
+        txt.textContent = "Synced";
+      } else {
+        throw new Error("HTTP " + res.status);
+      }
+    } catch (err) {
+      dot.className = "status-dot offline";
+      txt.textContent = "Offline (Saved Local)";
+    }
+  }
+
+  async function syncNow() {
+    const dot = document.getElementById("syncDot");
+    const txt = document.getElementById("syncText");
+    txt.textContent = "Syncing...";
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/weeklyLogs/${state.date}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.logs)
+      });
+      if (res.ok) {
+        dot.className = "status-dot online";
+        txt.textContent = "Synced";
+        showToast("Synced with Firebase");
+      } else {
+        throw new Error("Sync failed");
+      }
+    } catch (e) {
+      dot.className = "status-dot offline";
+      txt.textContent = "Offline";
+      showToast("Offline — queued locally");
+    }
+  }
+
+  function evaluateCardState(item, val) {
     if (val === "" || val === null || val === undefined) return "";
-    if (item.type === "number" && (item.min !== undefined || item.max !== undefined)) {
-      var num = parseFloat(val);
-      if (isNaN(num)) return "out-of-range";
-      if (item.min !== undefined && num < item.min) return "out-of-range";
-      if (item.max !== undefined && num > item.max) return "out-of-range";
-      return "in-range";
+    if (item.type === "yn") return val === "Yes" ? "state-ok" : "state-alert";
+    if (item.type === "ok") return val === "OK" ? "state-ok" : "state-alert";
+    if (item.type === "num") {
+      const n = parseFloat(val);
+      if (isNaN(n)) return "";
+      if (n < item.min || n > item.max) return "state-alert";
+      return "state-ok";
     }
     return "";
   }
 
-  function renderTable() {
-    var activeEl = document.activeElement;
-    var focusedKey = activeEl && activeEl.dataset ? activeEl.dataset.key : null;
+  function renderCards() {
+    const list = CHECKLIST_DATA[state.unit] || [];
+    const container = document.getElementById("cardsContainer");
+    container.innerHTML = "";
 
-    var areaObj = STATION_AREAS.find(function (a) { return a.id === appState.activeArea; });
-    var sections = buildSectionsForArea(areaObj);
-    var current = appState.areas[appState.activeArea];
-    var section = sections.find(function (s) { return s.id === current.activeTab; }) || sections[0];
+    let completed = 0;
 
-    document.getElementById("activeSectionTitle").innerHTML =
-      '<span class="area-badge">' + areaObj.label + "</span>" + section.title;
+    list.forEach(item => {
+      const entry = getEntry(item.id, state.day);
+      if (entry.val !== "") completed++;
+      const cardClass = evaluateCardState(item, entry.val);
 
-    var dayFilter = document.getElementById("dayFilter").value;
-    var visibleDays = dayFilter === "all" ? [0, 1, 2, 3, 4, 5, 6] : [parseInt(dayFilter, 10)];
+      const card = document.createElement("div");
+      card.className = `log-card ${cardClass}`;
 
-    var headerHtml = '<th class="col-item sticky-col">Inspection Point</th>' +
-      '<th class="col-tag">Tag</th>' +
-      '<th class="col-range">Range</th>';
-    visibleDays.forEach(function (d) {
-      headerHtml += '<th class="col-day">' + DAYS[d] + "</th>";
-    });
-    headerHtml += '<th class="col-typical">Typical</th><th class="col-comment">Comments</th>';
-    document.getElementById("tableHeaderRow").innerHTML = headerHtml;
+      const rangeText = item.type === "num" ? `${item.min}–${item.max} ${item.unit}` : item.expected;
 
-    var tbody = document.getElementById("tableBody");
-    tbody.innerHTML = "";
-
-    section.items.forEach(function (item, idx) {
-      var tr = document.createElement("tr");
-      if (item.isBanner) {
-        tr.className = "sub-banner";
-        tr.innerHTML = '<td colspan="' + (5 + visibleDays.length) + '">' + item.label + "</td>";
-        tbody.appendChild(tr);
-        return;
+      let controlHTML = "";
+      if (item.type === "yn") {
+        controlHTML = `
+          <div class="toggle-group">
+            <button class="choice-btn ${entry.val === 'Yes' ? 'selected-ok' : ''}" onclick="setEntry('${item.id}', ${state.day}, 'Yes')">YES</button>
+            <button class="choice-btn ${entry.val === 'No' ? 'selected-bad' : ''}" onclick="setEntry('${item.id}', ${state.day}, 'No')">NO</button>
+          </div>`;
+      } else if (item.type === "ok") {
+        controlHTML = `
+          <div class="toggle-group">
+            <button class="choice-btn ${entry.val === 'OK' ? 'selected-ok' : ''}" onclick="setEntry('${item.id}', ${state.day}, 'OK')">OK</button>
+            <button class="choice-btn ${entry.val === 'NOT OK' ? 'selected-bad' : ''}" onclick="setEntry('${item.id}', ${state.day}, 'NOT OK')">NOT OK</button>
+          </div>`;
+      } else {
+        controlHTML = `
+          <div class="num-input-wrap">
+            <input type="number" step="any" inputmode="decimal" class="num-input"
+              placeholder="Enter reading..."
+              value="${entry.val}"
+              onchange="setEntry('${item.id}', ${state.day}, this.value)">
+            <span class="unit-label">${item.unit}</span>
+          </div>`;
       }
 
-      var itemKey = section.id + "_" + idx;
+      card.innerHTML = `
+        <div class="card-top">
+          <h3 class="item-name">${item.name}</h3>
+          <span class="item-tag">${item.tag}</span>
+        </div>
+        <div class="item-specs">
+          <span class="spec-badge">Expected: <strong>${rangeText}</strong></span>
+          <span class="spec-badge">Typical: <strong>${item.typical}</strong></span>
+        </div>
+        ${controlHTML}
+        <input type="text" class="note-input" placeholder="Optional field note..." value="${entry.note || ''}"
+          onchange="setEntry('${item.id}', ${state.day}, undefined, this.value)">
+      `;
+      container.appendChild(card);
+    });
 
-      var tdItem = document.createElement("td");
-      tdItem.className = "col-item sticky-col";
-      tdItem.textContent = item.label;
-      tr.appendChild(tdItem);
+    document.getElementById("progressLabel").textContent = `${state.unit} — ${DAYS[state.day]} Progress`;
+    document.getElementById("progressCount").textContent = `${completed} / ${list.length}`;
+    const pct = list.length ? Math.round((completed / list.length) * 100) : 0;
+    document.getElementById("progressFill").style.width = `${pct}%`;
+  }
 
-      var tdTag = document.createElement("td");
-      tdTag.className = "col-tag";
-      tdTag.textContent = item.tag || "-";
-      tr.appendChild(tdTag);
-
-      var tdRange = document.createElement("td");
-      tdRange.className = "col-range";
-      tdRange.textContent = item.range || "-";
-      tr.appendChild(tdRange);
-
-      visibleDays.forEach(function (d) {
-        var tdDay = document.createElement("td");
-        var readingKey = itemKey + "_d" + d;
-        var val = current.readings[readingKey] || "";
-
-        if (item.type === "yn" || item.type === "ok" || item.type === "select") {
-          var sel = document.createElement("select");
-          sel.className = "cell-input";
-          sel.dataset.key = readingKey;
-          var opts = item.type === "yn" ? ["", "Y", "N"] : (item.type === "ok" ? ["", "OK", "NOT OK"] : item.options);
-          opts.forEach(function (o) {
-            var opt = document.createElement("option");
-            opt.value = o;
-            opt.textContent = o || "-";
-            if (val === o) opt.selected = true;
-            sel.appendChild(opt);
-          });
-          sel.onchange = function () {
-            updateReading(readingKey, sel.value, item, sel);
-          };
-          tdDay.appendChild(sel);
-        } else {
-          var inp = document.createElement("input");
-          inp.type = "number";
-          inp.inputMode = "decimal";
-          inp.step = "any";
-          inp.dataset.key = readingKey;
-          var validClass = checkValidation(item, val);
-          inp.className = "cell-input" + (validClass ? " " + validClass : "");
-          inp.value = val;
-          inp.oninput = function () {
-            updateReading(readingKey, inp.value, item, inp);
-          };
-          tdDay.appendChild(inp);
-        }
-        tr.appendChild(tdDay);
+  function exportCSV(allUnits) {
+    const units = allUnits ? Object.keys(CHECKLIST_DATA) : [state.unit];
+    const rows = [["Unit", "Tag", "Check Item", "Expected", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]];
+    units.forEach(u => {
+      CHECKLIST_DATA[u].forEach(item => {
+        const exp = item.type === "num" ? `${item.min}-${item.max} ${item.unit}` : item.expected;
+        const vals = DAYS.map((_, dIdx) => getEntry(item.id, dIdx).val || "");
+        rows.push([u, item.tag, `"${item.name}"`, exp, ...vals]);
       });
-
-      var tdTyp = document.createElement("td");
-      tdTyp.className = "col-typical";
-      tdTyp.textContent = item.typical || "-";
-      tr.appendChild(tdTyp);
-
-      var tdComm = document.createElement("td");
-      tdComm.className = "col-comment";
-      var commInp = document.createElement("input");
-      commInp.type = "text";
-      commInp.className = "comment-input";
-      commInp.placeholder = "Notes...";
-      commInp.dataset.key = "c_" + itemKey;
-      commInp.value = current.comments[itemKey] || "";
-      commInp.oninput = function () {
-        updateComment(itemKey, commInp.value);
-      };
-      tdComm.appendChild(commInp);
-      tr.appendChild(tdComm);
-
-      tbody.appendChild(tr);
     });
-
-    if (focusedKey) {
-      var restoreEl = tbody.querySelector('[data-key="' + focusedKey + '"]');
-      if (restoreEl) restoreEl.focus();
-    }
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `MBCS_${allUnits ? 'ALL' : state.unit}_${state.date}.csv`;
+    a.click();
+    showToast("CSV downloaded");
   }
 
-  function updateReading(key, value, item, el) {
-    var areaId = appState.activeArea;
-    appState.areas[areaId].readings[key] = value;
-    var validClass = checkValidation(item, value);
-    el.classList.remove("out-of-range", "in-range");
-    if (validClass) el.classList.add(validClass);
-    saveLocalState();
-    queueWrite(areaId + "/readings/" + key, value);
-  }
-
-  function updateComment(key, value) {
-    var areaId = appState.activeArea;
-    appState.areas[areaId].comments[key] = value;
-    saveLocalState();
-    queueWrite(areaId + "/comments/" + key, value);
-  }
-
-  function clearCurrentArea() {
-    var areaObj = STATION_AREAS.find(function (a) { return a.id === appState.activeArea; });
-    if (!confirm("Clear all readings, comments, date, and name for " + areaObj.label + " across all synced devices?")) return;
-    var emptyData = createEmptyAreaData(appState.areas[areaObj.id].activeTab);
-    appState.areas[areaObj.id] = emptyData;
-    syncMetaInputs();
-    saveLocalState();
-    renderTable();
-    fetch(FIREBASE_DB_URL + "/weeklyLogs/" + areaObj.id + ".json", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ meta: { date: "", name: "" }, readings: {}, comments: {} })
-    }).catch(function () {});
-  }
-
-  function escapeCSV(str) {
-    if (str === null || str === undefined) return "";
-    var s = String(str);
-    if (s.indexOf(",") !== -1 || s.indexOf('"') !== -1 || s.indexOf("\n") !== -1) {
-      return '"' + s.replace(/"/g, '""') + '"';
-    }
-    return s;
-  }
-
-  function buildCSVRowsForArea(areaObj) {
-    var current = appState.areas[areaObj.id];
-    var sections = buildSectionsForArea(areaObj);
-    var rows = [
-      [areaObj.fullTitle],
-      ["Date:", current.meta.date],
-      ["Name:", current.meta.name],
-      []
-    ];
-    sections.forEach(function (sec) {
-      rows.push([sec.title]);
-      rows.push(["Item", "Tag", "Range", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Typical", "Comments"]);
-      sec.items.forEach(function (item, idx) {
-        if (item.isBanner) {
-          rows.push([item.label]);
-          return;
-        }
-        var itemKey = sec.id + "_" + idx;
-        var row = [item.label, item.tag, item.range];
-        for (var d = 0; d < 7; d++) {
-          row.push(current.readings[itemKey + "_d" + d] || "");
-        }
-        row.push(item.typical);
-        row.push(current.comments[itemKey] || "");
-        rows.push(row);
-      });
-      rows.push([]);
+  function clearActiveUnit() {
+    if (!confirm(`Clear all readings for ${state.unit}?`)) return;
+    (CHECKLIST_DATA[state.unit] || []).forEach(item => {
+      delete state.logs[item.id];
     });
-    return rows;
+    saveLocal();
+    renderCards();
+    showToast(`${state.unit} cleared`);
   }
 
-  function triggerDownload(rows, filename) {
-    var csvLines = rows.map(function (r) {
-      return r.map(escapeCSV).join(",");
+  // Event Wiring
+  document.querySelectorAll(".day-pill").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.day) === state.day);
+    btn.addEventListener("click", () => {
+      state.day = Number(btn.dataset.day);
+      document.querySelectorAll(".day-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderCards();
     });
-    var csvContent = csvLines.join("\r\n");
-    var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
+  });
 
-  function exportCurrentAreaCSV() {
-    var areaObj = STATION_AREAS.find(function (a) { return a.id === appState.activeArea; });
-    var dateSlug = appState.areas[areaObj.id].meta.date || new Date().toISOString().slice(0, 10);
-    triggerDownload(buildCSVRowsForArea(areaObj), "Mount_Bracey_" + areaObj.id + "_Weekly_Log_" + dateSlug + ".csv");
-  }
-
-  function exportAllAreasCSV() {
-    var allRows = [];
-    STATION_AREAS.forEach(function (areaObj, i) {
-      allRows = allRows.concat(buildCSVRowsForArea(areaObj));
-      if (i < STATION_AREAS.length - 1) {
-        allRows.push(["========================================"]);
-        allRows.push([]);
-      }
+  document.querySelectorAll(".unit-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.unit = btn.dataset.unit;
+      document.querySelectorAll(".unit-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderCards();
     });
-    triggerDownload(allRows, "Mount_Bracey_A0-A3_Weekly_Logs_" + new Date().toISOString().slice(0, 10) + ".csv");
-  }
+  });
 
-  document.getElementById("btnSyncNow").onclick = manualSync;
-  document.getElementById("btnExportActive").onclick = exportCurrentAreaCSV;
-  document.getElementById("btnExportAll").onclick = exportAllAreasCSV;
-  document.getElementById("btnClearActive").onclick = clearCurrentArea;
-  document.getElementById("logDate").onchange = saveMeta;
-  document.getElementById("operatorName").oninput = saveMeta;
-  document.getElementById("dayFilter").onchange = renderTable;
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.view;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+      document.getElementById(target).classList.add("active");
+    });
+  });
+
+  loadLocal();
+  const dateEl = document.getElementById("logDate");
+  const opEl = document.getElementById("operatorName");
+  dateEl.value = state.date;
+  opEl.value = state.operator;
+
+  dateEl.addEventListener("change", e => { state.date = e.target.value; saveLocal(); });
+  opEl.addEventListener("input", e => { state.operator = e.target.value; saveLocal(); });
+
+  if (sessionStorage.getItem("mbcs_unlocked") === "1") {
+    document.getElementById("lockScreen").classList.add("hidden");
+  }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(function () {});
+    navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
-  loadLocalState();
-  syncMetaInputs();
-  renderStationSwitcher();
-  renderTabs();
-  renderTable();
-  pullFromCloud();
-  setInterval(pullFromCloud, 4000);
+  renderCards();
+  syncNow();
 </script>
 </body>
 </html>
