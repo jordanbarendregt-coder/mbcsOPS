@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MBCS Ops" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Mount Bracey Ops — Compressor Station Field Log</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.02em; color: var(--accent); }
+    .brand span { font-size: 0.75rem; color: var(--muted); }
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--ok);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      white-space: nowrap;
+    }
+    .status-pill.offline {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warn);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    .toolbar label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 130px;
+    }
+    input, select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    .tabs {
+      display: flex;
+      overflow-x: auto;
+      gap: 6px;
+      padding: 10px 16px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+    .container { padding: 14px 16px; max-width: 960px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 0.95rem;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .field label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .dewpoint-wrap { display: flex; gap: 6px; align-items: center; }
+    .sign-btn {
+      background: var(--surface-alt);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .sign-btn:active { background: var(--accent); color: #0b1120; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 0.84rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: center; }
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--surface);
+      z-index: 2;
+      min-width: 170px;
+      font-weight: 500;
+    }
+    th { color: var(--accent); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .day-cell-btn {
+      width: 38px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .day-cell-btn[data-state="OK"] { background: rgba(34, 197, 94, 0.22); color: var(--ok); border-color: var(--ok); }
+    .day-cell-btn[data-state="ISSUE"] { background: rgba(239, 68, 68, 0.22); color: var(--bad); border-color: var(--bad); }
+    .day-cell-btn[data-state="NA"] { background: rgba(148, 163, 184, 0.18); color: var(--text); border-color: var(--muted); }
+    .day-num-input {
+      width: 64px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.84rem;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn.secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: rgba(239, 68, 68, 0.2); color: var(--bad); border: 1px solid var(--bad); }
+    .summary-pill {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+    .footer-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.97);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 60;
+    }
+    .toast {
+      position: fixed;
+      top: 66px;
+      right: 16px;
+      background: var(--ok);
+      color: #052e16;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>MOUNT BRACEY OPS</h1>
+      <span>Compressor Station Field Log</span>
+    </div>
+    <div id="netStatus" class="status-pill">Online • Local Sync Ready</div>
+  </header>
+
+  <div class="toolbar">
+    <label>
+      Week Starting (Sunday)
+      <input type="date" id="weekStart" />
+    </label>
+    <label>
+      Operator Initials
+      <input type="text" id="operatorName" placeholder="e.g. JB" maxlength="12" />
+    </label>
+    <label>
+      Active Day View
+      <select id="activeDay">
+        <option value="R1">Sunday</option>
+        <option value="R2">Monday</option>
+        <option value="R3">Tuesday</option>
+        <option value="R4">Wednesday</option>
+        <option value="R5">Thursday</option>
+        <option value="R6">Friday</option>
+        <option value="R7">Saturday</option>
+      </select>
+    </label>
+  </div>
+
+  <nav class="tabs" id="tabNav">
+    <button class="tab-btn active" data-tab="readings">Process &amp; Dewpoint</button>
+    <button class="tab-btn" data-tab="units">Compressors (K1–K3)</button>
+    <button class="tab-btn" data-tab="checklist">Weekly Rounds (Sun–Sat)</button>
+    <button class="tab-btn" data-tab="notes">Deficiencies &amp; Export</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: PROCESS & DEWPOINT -->
+    <section id="tab-readings" class="section active">
+      <div class="card">
+        <h2>Sales Gas &amp; Dewpoint — <span id="dayHeaderLabel">Sunday</span></h2>
+        <div class="grid-2">
+          <div class="field">
+            <label>Sales Dewpoint (°C)</label>
+            <div class="dewpoint-wrap">
+              <button type="button" class="sign-btn" id="toggleDewSign" title="Toggle positive/negative">+/−</button>
+              <input type="text" id="dewpointInput" inputmode="decimal" pattern="-?[0-9]*\.?[0-9]*" placeholder="e.g. -14.5" />
+            </div>
+          </div>
+          <div class="field">
+            <label>H₂O Content (lbs/MMscf)</label>
+            <input type="number" step="0.01" id="h2oInput" inputmode="decimal" placeholder="e.g. 2.4" />
+          </div>
+          <div class="field">
+            <label>Suction Pressure (kPag)</label>
+            <input type="number" step="1" id="suctionPress" inputmode="decimal" placeholder="kPag" />
+          </div>
+          <div class="field">
+            <label>Discharge Pressure (kPag)</label>
+            <input type="number" step="1" id="dischargePress" inputmode="decimal" placeholder="kPag" />
+          </div>
+          <div class="field">
+            <label>Station Flow (e³m³/d)</label>
+            <input type="number" step="0.1" id="stationFlow" inputmode="decimal" placeholder="e³m³/d" />
+          </div>
+          <div class="field">
+            <label>Glycol / Regen Temp (°C)</label>
+            <input type="number" step="0.1" id="glycolTemp" inputmode="decimal" placeholder="°C" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Weekly Dewpoint Overview (Sun – Sat)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th>Sun</th>
+                <th>Mon</th>
+                <th>Tue</th>
+                <th>Wed</th>
+                <th>Thu</th>
+                <th>Fri</th>
+                <th>Sat</th>
+              </tr>
+            </thead>
+            <tbody id="dewpointTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPRESSORS -->
+    <section id="tab-units" class="section">
+      <div class="card" id="unitCardsContainer"></div>
+    </section>
+
+    <!-- TAB 3: WEEKLY CHECKLIST -->
+    <section id="tab-checklist" class="section">
+      <div class="card">
+        <h2>Station Rounds Checklist (Tap to Cycle: — / OK / ISSUE / N/A)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Inspection Item</th>
+                <th>Sun</th>
+                <th>Mon</th>
+                <th>Tue</th>
+                <th>Wed</th>
+                <th>Thu</th>
+                <th>Fri</th>
+                <th>Sat</th>
+              </tr>
+            </thead>
+            <tbody id="checklistTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: NOTES & EXPORT -->
+    <section id="tab-notes" class="section">
+      <div class="card">
+        <h2>Shift Handover &amp; Abnormal Conditions</h2>
+        <div class="field">
+          <label>Operator Notes / Work Orders / Callouts</label>
+          <textarea id="shiftNotes" rows="5" placeholder="Record any alarms, scrubber dumps, oil additions, or maintenance notes..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Backup &amp; Reporting</h2>
+        <div id="weekSummaryStats" style="margin-bottom:10px;"></div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="exportCsvBtn">Export CSV Report</button>
+          <button type="button" class="btn secondary" id="exportJsonBtn">Download JSON Backup</button>
+          <button type="button" class="btn secondary" id="copyPrevDayBtn">Copy Previous Day Readings</button>
+          <button type="button" class="btn danger" id="resetWeekBtn">Clear Current Week</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer-bar">
+    <span style="font-size:0.78rem; color:var(--muted);" id="lastSavedLabel">Auto-saved locally</span>
+    <button type="button" class="btn" id="manualSaveBtn">Save Log</button>
+  </div>
+
+  <div id="toast" class="toast">Saved</div>
+
+  <script>
+    // Keep underlying R1..R7 keys for full backwards compatibility while displaying Sunday..Saturday
+    const DAYS = [
+      { key: 'R1', short: 'Sun', full: 'Sunday' },
+      { key: 'R2', short: 'Mon', full: 'Monday' },
+      { key: 'R3', short: 'Tue', full: 'Tuesday' },
+      { key: 'R4', short: 'Wed', full: 'Wednesday' },
+      { key: 'R5', short: 'Thu', full: 'Thursday' },
+      { key: 'R6', short: 'Fri', full: 'Friday' },
+      { key: 'R7', short: 'Sat', full: 'Saturday' }
+    ];
+
+    const CHECKLIST_ITEMS = [
+      'Inlet Separator Level & Dump Valve',
+      'Dehydrator / Glycol Circulation & Sightglass',
+      'Sales Dewpoint Analyzer & Sample Flow',
+      'Instrument Air Compressors & Dryer',
+      'Fuel Gas Conditioning & Regulators',
+      'Flare KO Drum Level & Pilot Status',
+      'Produced Water / Slop Tank Levels',
+      'Lube Oil Day Tank & Make-up Pumps',
+      'Fire & Gas Detection Panel (Normal)',
+      'Building Heaters, Louvers & Ventilation',
+      'ESD / Yard Piping Visual & Leak Check'
+    ];
+
+    const UNITS = ['K1', 'K2', 'K3'];
+    const STORAGE_PREFIX = 'mbcs_ops_week_';
+
+    function getSundayOfCurrentWeek() {
+      const now = new Date();
+      const diff = now.getDate() - now.getDay();
+      const sun = new Date(now.setDate(diff));
+      return sun.toISOString().split('T')[0];
+    }
+
+    function getTodayKey() {
+      return 'R' + (new Date().getDay() + 1);
+    }
+
+    function createEmptyWeekData(weekStart) {
+      const daysObj = {};
+      DAYS.forEach(d => {
+        daysObj[d.key] = {
+          dewpoint: '',
+          h2o: '',
+          suctionPress: '',
+          dischargePress: '',
+          stationFlow: '',
+          glycolTemp: '',
+          units: {
+            K1: { status: 'Running', hours: '', rpm: '', oilPress: '', dischargeTemp: '' },
+            K2: { status: 'Running', hours: '', rpm: '', oilPress: '', dischargeTemp: '' },
+            K3: { status: 'Standby', hours: '', rpm: '', oilPress: '', dischargeTemp: '' }
+          }
+        };
+      });
+      const checklist = {};
+      CHECKLIST_ITEMS.forEach((item, idx) => {
+        checklist[idx] = { R1: '', R2: '', R3: '', R4: '', R5: '', R6: '', R7: '' };
+      });
+      return {
+        weekStart,
+        operator: '',
+        notes: '',
+        days: daysObj,
+        checklist
+      };
+    }
+
+    let currentWeekKey = getSundayOfCurrentWeek();
+    let state = loadWeek(currentWeekKey);
+
+    function loadWeek(weekKey) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + weekKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const base = createEmptyWeekData(weekKey);
+          return {
+            ...base,
+            ...parsed,
+            days: { ...base.days, ...(parsed.days || {}) },
+            checklist: { ...base.checklist, ...(parsed.checklist || {}) }
+          };
+        }
+      } catch (e) {}
+      return createEmptyWeekData(weekKey);
+    }
+
+    function saveWeek(showToastMsg = false) {
+      state.operator = document.getElementById('operatorName').value.trim();
+      state.notes = document.getElementById('shiftNotes').value;
+      localStorage.setItem(STORAGE_PREFIX + currentWeekKey, JSON.stringify(state));
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('lastSavedLabel').textContent = `Saved at ${nowStr}`;
+      if (showToastMsg) triggerToast('Field log saved');
+    }
+
+    function triggerToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    function sanitizeSignedNumber(val) {
+      let cleaned = String(val).replace(/[^0-9.-]/g, '');
+      // Keep only a leading minus sign
+      const isNeg = cleaned.startsWith('-');
+      cleaned = cleaned.replace(/-/g, '');
+      // Keep only first decimal point
+      const parts = cleaned.split('.');
+      if (parts.length > 2) {
+        cleaned = parts[0] + '.' + parts.slice(1).join('');
+      }
+      return (isNeg ? '-' : '') + cleaned;
+    }
+
+    function renderActiveDayForm() {
+      const dayKey = document.getElementById('activeDay').value;
+      const dayObj = DAYS.find(d => d.key === dayKey);
+      document.getElementById('dayHeaderLabel').textContent = dayObj ? dayObj.full : dayKey;
+
+      const dData = state.days[dayKey];
+      document.getElementById('dewpointInput').value = dData.dewpoint ?? '';
+      document.getElementById('h2oInput').value = dData.h2o ?? '';
+      document.getElementById('suctionPress').value = dData.suctionPress ?? '';
+      document.getElementById('dischargePress').value = dData.dischargePress ?? '';
+      document.getElementById('stationFlow').value = dData.stationFlow ?? '';
+      document.getElementById('glycolTemp').value = dData.glycolTemp ?? '';
+
+      renderUnitCards(dayKey);
+      renderDewpointTable();
+    }
+
+    function renderDewpointTable() {
+      const tbody = document.getElementById('dewpointTableBody');
+      const rows = [
+        { key: 'dewpoint', label: 'Sales Dewpoint (°C)', allowNeg: true },
+        { key: 'h2o', label: 'H₂O (lbs/MMscf)', allowNeg: false },
+        { key: 'stationFlow', label: 'Flow (e³m³/d)', allowNeg: false }
+      ];
+      tbody.innerHTML = '';
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        const tdLabel = document.createElement('td');
+        tdLabel.textContent = r.label;
+        tr.appendChild(tdLabel);
+
+        DAYS.forEach(d => {
+          const td = document.createElement('td');
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.inputMode = 'decimal';
+          inp.className = 'day-num-input';
+          inp.value = state.days[d.key][r.key] ?? '';
+          inp.placeholder = r.allowNeg ? '-0.0' : '0.0';
+          inp.addEventListener('input', (e) => {
+            if (r.allowNeg) {
+              e.target.value = sanitizeSignedNumber(e.target.value);
+            }
+            state.days[d.key][r.key] = e.target.value;
+            if (document.getElementById('activeDay').value === d.key && r.key === 'dewpoint') {
+              document.getElementById('dewpointInput').value = e.target.value;
+            }
+            saveWeek(false);
+          });
+          td.appendChild(inp);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderUnitCards(dayKey) {
+      const container = document.getElementById('unitCardsContainer');
+      const dayObj = DAYS.find(d => d.key === dayKey);
+      container.innerHTML = `<h2>Compressor Packages — ${dayObj.full}</h2>`;
+
+      UNITS.forEach(unitId => {
+        const u = state.days[dayKey].units[unitId] || { status: 'Running', hours: '', rpm: '', oilPress: '', dischargeTemp: '' };
+        const block = document.createElement('div');
+        block.className = 'card';
+        block.style.background = 'var(--surface-alt)';
+        block.innerHTML = `
+          <h2>Unit ${unitId}</h2>
+          <div class="grid-2">
+            <div class="field">
+              <label>Status</label>
+              <select data-unit="${unitId}" data-field="status">
+                <option value="Running" ${u.status === 'Running' ? 'selected' : ''}>Running</option>
+                <option value="Standby" ${u.status === 'Standby' ? 'selected' : ''}>Standby</option>
+                <option value="Down / Maint" ${u.status === 'Down / Maint' ? 'selected' : ''}>Down / Maint</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Run Hours</label>
+              <input type="number" inputmode="decimal" data-unit="${unitId}" data-field="hours" value="${u.hours}" placeholder="hrs" />
+            </div>
+            <div class="field">
+              <label>Engine RPM</label>
+              <input type="number" inputmode="numeric" data-unit="${unitId}" data-field="rpm" value="${u.rpm}" placeholder="RPM" />
+            </div>
+            <div class="field">
+              <label>Oil Pressure (kPa)</label>
+              <input type="number" inputmode="decimal" data-unit="${unitId}" data-field="oilPress" value="${u.oilPress}" placeholder="kPa" />
+            </div>
+            <div class="field">
+              <label>Final Discharge Temp (°C)</label>
+              <input type="number" step="0.1" inputmode="decimal" data-unit="${unitId}" data-field="dischargeTemp" value="${u.dischargeTemp}" placeholder="°C" />
+            </div>
+          </div>
+        `;
+        block.querySelectorAll('input, select').forEach(el => {
+          el.addEventListener('input', (e) => {
+            const un = e.target.dataset.unit;
+            const fld = e.target.dataset.field;
+            state.days[dayKey].units[un][fld] = e.target.value;
+            saveWeek(false);
+          });
+        });
+        container.appendChild(block);
+      });
+    }
+
+    function renderChecklistTable() {
+      const tbody = document.getElementById('checklistTableBody');
+      tbody.innerHTML = '';
+      const states = ['', 'OK', 'ISSUE', 'NA'];
+
+      CHECKLIST_ITEMS.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        tdName.textContent = item;
+        tr.appendChild(tdName);
+
+        DAYS.forEach(d => {
+          const td = document.createElement('td');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'day-cell-btn';
+          const curVal = (state.checklist[idx] && state.checklist[idx][d.key]) || '';
+          btn.dataset.state = curVal;
+          btn.textContent = curVal || '—';
+
+          btn.addEventListener('click', () => {
+            const nextIdx = (states.indexOf(btn.dataset.state) + 1) % states.length;
+            const nextVal = states[nextIdx];
+            btn.dataset.state = nextVal;
+            btn.textContent = nextVal || '—';
+            if (!state.checklist[idx]) state.checklist[idx] = {};
+            state.checklist[idx][d.key] = nextVal;
+            saveWeek(false);
+            updateSummaryStats();
+          });
+
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateSummaryStats() {
+      let okCount = 0;
+      let issueCount = 0;
+      Object.values(state.checklist).forEach(row => {
+        DAYS.forEach(d => {
+          if (row[d.key] === 'OK') okCount++;
+          if (row[d.key] === 'ISSUE') issueCount++;
+        });
+      });
+      document.getElementById('weekSummaryStats').innerHTML = `
+        <span class="summary-pill">Week: <strong>${currentWeekKey}</strong></span>
+        <span class="summary-pill" style="color:var(--ok);">OK Checks: <strong>${okCount}</strong></span>
+        <span class="summary-pill" style="color:var(--bad);">Open Issues: <strong>${issueCount}</strong></span>
+      `;
+    }
+
+    // Bind main process inputs
+    const dewInput = document.getElementById('dewpointInput');
+    dewInput.addEventListener('input', (e) => {
+      const cleaned = sanitizeSignedNumber(e.target.value);
+      e.target.value = cleaned;
+      const dayKey = document.getElementById('activeDay').value;
+      state.days[dayKey].dewpoint = cleaned;
+      renderDewpointTable();
+      saveWeek(false);
+    });
+
+    document.getElementById('toggleDewSign').addEventListener('click', () => {
+      const dayKey = document.getElementById('activeDay').value;
+      let val = String(dewInput.value || '').trim();
+      if (!val) {
+        val = '-';
+      } else if (val.startsWith('-')) {
+        val = val.slice(1);
+      } else {
+        val = '-' + val;
+      }
+      dewInput.value = val;
+      state.days[dayKey].dewpoint = val;
+      renderDewpointTable();
+      saveWeek(false);
+      dewInput.focus();
+    });
+
+    [
+      ['h2oInput', 'h2o'],
+      ['suctionPress', 'suctionPress'],
+      ['dischargePress', 'dischargePress'],
+      ['stationFlow', 'stationFlow'],
+      ['glycolTemp', 'glycolTemp']
+    ].forEach(([elId, field]) => {
+      document.getElementById(elId).addEventListener('input', (e) => {
+        const dayKey = document.getElementById('activeDay').value;
+        state.days[dayKey][field] = e.target.value;
+        if (field === 'h2o' || field === 'stationFlow') renderDewpointTable();
+        saveWeek(false);
+      });
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'notes') updateSummaryStats();
+      });
+    });
+
+    // Week & Day Selectors
+    const weekStartInput = document.getElementById('weekStart');
+    weekStartInput.value = currentWeekKey;
+    weekStartInput.addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      currentWeekKey = e.target.value;
+      state = loadWeek(currentWeekKey);
+      document.getElementById('operatorName').value = state.operator || '';
+      document.getElementById('shiftNotes').value = state.notes || '';
+      renderActiveDayForm();
+      renderChecklistTable();
+      updateSummaryStats();
+    });
+
+    const activeDaySelect = document.getElementById('activeDay');
+    activeDaySelect.value = getTodayKey();
+    activeDaySelect.addEventListener('change', renderActiveDayForm);
+
+    document.getElementById('operatorName').addEventListener('input', () => saveWeek(false));
+    document.getElementById('shiftNotes').addEventListener('input', () => saveWeek(false));
+    document.getElementById('manualSaveBtn').addEventListener('click', () => saveWeek(true));
+
+    // Copy previous day
+    document.getElementById('copyPrevDayBtn').addEventListener('click', () => {
+      const curIdx = DAYS.findIndex(d => d.key === activeDaySelect.value);
+      if (curIdx <= 0) {
+        triggerToast('Sunday is the first day of the week');
+        return;
+      }
+      const prevKey = DAYS[curIdx - 1].key;
+      const curKey = DAYS[curIdx].key;
+      state.days[curKey] = JSON.parse(JSON.stringify(state.days[prevKey]));
+      renderActiveDayForm();
+      saveWeek(true);
+    });
+
+    // Reset week
+    document.getElementById('resetWeekBtn').addEventListener('click', () => {
+      if (!confirm('Clear all entries for week starting ' + currentWeekKey + '?')) return;
+      state = createEmptyWeekData(currentWeekKey);
+      document.getElementById('operatorName').value = '';
+      document.getElementById('shiftNotes').value = '';
+      renderActiveDayForm();
+      renderChecklistTable();
+      updateSummaryStats();
+      saveWeek(true);
+    });
+
+    // CSV Export
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const lines = [];
+      lines.push(['Mount Bracey Compressor Station Log', 'Week Starting', currentWeekKey, 'Operator', state.operator].join(','));
+      lines.push('');
+      lines.push(['Process Readings', ...DAYS.map(d => d.full)].join(','));
+      ['dewpoint', 'h2o', 'suctionPress', 'dischargePress', 'stationFlow', 'glycolTemp'].forEach(k => {
+        lines.push([k, ...DAYS.map(d => `"${state.days[d.key][k] ?? ''}"`)].join(','));
+      });
+      lines.push('');
+      lines.push(['Weekly Checklist', ...DAYS.map(d => d.full)].join(','));
+      CHECKLIST_ITEMS.forEach((item, idx) => {
+        lines.push([`"${item}"`, ...DAYS.map(d => `"${(state.checklist[idx] && state.checklist[idx][d.key]) || ''}"`)].join(','));
+      });
+      lines.push('');
+      lines.push(['Notes', `"${(state.notes || '').replace(/"/g, '""')}"`].join(','));
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `MBCS_Ops_${currentWeekKey}.csv`;
+      a.click();
+    });
+
+    // JSON Backup
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `MBCS_Ops_${currentWeekKey}.json`;
+      a.click();
+    });
+
+    // Network status indicator
+    function updateOnlineStatus() {
+      const el = document.getElementById('netStatus');
+      if (navigator.onLine) {
+        el.textContent = 'Online • Sync Ready';
+        el.classList.remove('offline');
+      } else {
+        el.textContent = 'Offline • Saved to Device';
+        el.classList.add('offline');
+      }
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    // Register Service Worker for offline PWA support
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Initial render
+    document.getElementById('operatorName').value = state.operator || '';
+    document.getElementById('shiftNotes').value = state.notes || '';
+    renderActiveDayForm();
+    renderChecklistTable();
+    updateSummaryStats();
+    updateOnlineStatus();
+  </script>
+</body>
+</html>
